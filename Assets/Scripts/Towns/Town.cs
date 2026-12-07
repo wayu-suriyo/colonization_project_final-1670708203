@@ -379,7 +379,6 @@ public class Town : MonoBehaviour, IPointerClickHandler
             return "";
 
         System.Text.StringBuilder sb = new System.Text.StringBuilder();
-        sb.AppendLine($"<b>{townName}</b>  |  Storage Cap: {StorageCap}  |  Food Growth: {warehouse[0]}/{FOOD_GROWTH_THRESHOLD}");
 
         bool anyChain = false;
         foreach (BuildingData data in gameManager.BuildingData)

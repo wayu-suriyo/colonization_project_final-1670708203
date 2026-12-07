@@ -64,7 +64,11 @@ public class BuildingSlot : MonoBehaviour, IDropHandler, IPointerClickHandler
                 buildingImage.color = Color.white;
 
             if (frameHighlight != null)
-                frameHighlight.color = new Color(0.10f, 0.14f, 0.20f, 0.20f);
+                frameHighlight.color = new Color(0f, 0f, 0f, 0f);
+
+            Outline slotOutline = GetComponent<Outline>();
+            if (slotOutline != null)
+                slotOutline.enabled = false;
 
             if (statusText != null)
                 statusText.text = BuildActiveStatusLabel();
@@ -72,14 +76,23 @@ public class BuildingSlot : MonoBehaviour, IDropHandler, IPointerClickHandler
         else
         {
             if (buildingImage != null)
-                buildingImage.color = new Color(0.65f, 0.85f, 1f, 0.62f);
+                buildingImage.color = new Color(0.72f, 0.88f, 1f, 0.60f);
 
             bool isTarget = town.CurrentBuildTarget == buildingData.buildingType;
             if (frameHighlight != null)
             {
                 frameHighlight.color = isTarget
-                    ? new Color(0.95f, 0.78f, 0.22f, 0.34f)
-                    : new Color(0.12f, 0.20f, 0.32f, 0.22f);
+                    ? new Color(0.95f, 0.78f, 0.22f, 0.30f)
+                    : new Color(0.08f, 0.14f, 0.24f, 0.20f);
+            }
+
+            Outline slotOutline = GetComponent<Outline>();
+            if (slotOutline != null)
+            {
+                slotOutline.enabled = true;
+                slotOutline.effectColor = isTarget
+                    ? new Color(1f, 0.84f, 0.28f, 0.90f)
+                    : new Color(0.55f, 0.78f, 1f, 0.55f);
             }
 
             if (statusText != null)
@@ -189,9 +202,9 @@ public class BuildingSlot : MonoBehaviour, IDropHandler, IPointerClickHandler
             unitDrag.IconParent = workerParent;
             unitObj.transform.position = workerParent.position;
             LayoutElement le = unitObj.GetComponent<LayoutElement>() ?? unitObj.AddComponent<LayoutElement>();
-            le.preferredWidth = 44f;
-            le.preferredHeight = 44f;
-            unitObj.GetComponent<RectTransform>().sizeDelta = new Vector2(44f, 44f);
+            le.preferredWidth = 38f;
+            le.preferredHeight = 38f;
+            unitObj.GetComponent<RectTransform>().sizeDelta = new Vector2(38f, 38f);
         }
 
         unitDrag.LandUnit.UnitStatus = UnitStatus.WorkInTown;

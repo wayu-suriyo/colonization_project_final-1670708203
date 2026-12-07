@@ -133,6 +133,13 @@ public class TerrainSlot : MonoBehaviour, IDropHandler
                 iconImg.sprite = gameMgr.ProductData[0].icons[0];
         }
 
+        iconImg.preserveAspect = true;
+        RectTransform rt = yieldObj.GetComponent<RectTransform>();
+        if (rt != null) rt.sizeDelta = new Vector2(26f, 26f);
+        LayoutElement le = yieldObj.GetComponent<LayoutElement>() ?? yieldObj.AddComponent<LayoutElement>();
+        le.preferredWidth = 26f;
+        le.preferredHeight = 26f;
+
         return yieldObj;
     }
 
@@ -146,7 +153,7 @@ public class TerrainSlot : MonoBehaviour, IDropHandler
             GameObject iconobj = GenerateYieldIcon(id);
             yieldIconList.Add(iconobj);
         }
-        uiMgr.SetupParentSpacing(actualYield[id], yieldParent, 64, 250);
+        uiMgr.SetupParentSpacing(actualYield[id], yieldParent, 26, 80);
     }
 
     public void AdjustActualYield()

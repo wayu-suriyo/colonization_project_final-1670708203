@@ -181,6 +181,10 @@ public class UIManager : MonoBehaviour
     private TMP_Text crossBellText;
     public TMP_Text CrossBellText { get { return crossBellText; } set { crossBellText = value; } }
 
+    [SerializeField]
+    private TMP_Text colonyStatsText;
+    public TMP_Text ColonyStatsText { get { return colonyStatsText; } set { colonyStatsText = value; } }
+
     public static UIManager instance;
 
     void Awake()
@@ -434,6 +438,12 @@ public class UIManager : MonoBehaviour
         Image iconImg = foodObj.GetComponent<Image>();
 
         iconImg.sprite = GameManager.instance.ProductData[0].icons[0];
+        iconImg.preserveAspect = true;
+        RectTransform rt = foodObj.GetComponent<RectTransform>();
+        if (rt != null) rt.sizeDelta = new Vector2(28f, 28f);
+        LayoutElement le = foodObj.GetComponent<LayoutElement>() ?? foodObj.AddComponent<LayoutElement>();
+        le.preferredWidth = 28f;
+        le.preferredHeight = 28f;
 
         return foodObj;
     }
@@ -445,7 +455,7 @@ public class UIManager : MonoBehaviour
 
         foodIconList.Clear();
 
-        foodText.text = GameManager.instance.CurTown.TotalYieldThisTurn[0].ToString();
+        foodText.text = $"+{GameManager.instance.CurTown.TotalYieldThisTurn[0]}";
         foodText.gameObject.SetActive(true);
 
         for (int i = 0; i < GameManager.instance.CurTown.TotalYieldThisTurn[0]; i++)
@@ -453,7 +463,7 @@ public class UIManager : MonoBehaviour
             GameObject iconobj = GenerateFoodIcon();
             foodIconList.Add(iconobj);
         }
-        SetupParentSpacing(GameManager.instance.CurTown.TotalYieldThisTurn[0], foodParent, 64, 300);
+        SetupParentSpacing(GameManager.instance.CurTown.TotalYieldThisTurn[0], foodParent, 28, 160);
     }
 
     public void CheckActiveUIPanel()
@@ -950,9 +960,9 @@ public class UIManager : MonoBehaviour
                 GameObject unitObj = Instantiate(unitDragPrefab, slot.WorkerParent);
                 allUnitDrags.Add(unitObj);
                 LayoutElement le = unitObj.GetComponent<LayoutElement>() ?? unitObj.AddComponent<LayoutElement>();
-                le.preferredWidth = 44f;
-                le.preferredHeight = 44f;
-                unitObj.GetComponent<RectTransform>().sizeDelta = new Vector2(44f, 44f);
+                le.preferredWidth = 38f;
+                le.preferredHeight = 38f;
+                unitObj.GetComponent<RectTransform>().sizeDelta = new Vector2(38f, 38f);
 
                 UnitDrag unitDrag = unitObj.GetComponent<UnitDrag>();
                 unitDrag.UnitInit(worker);
@@ -989,6 +999,9 @@ public class UIManager : MonoBehaviour
         Town t = GameManager.instance != null ? GameManager.instance.CurTown : null;
         if (t == null)
             return;
+
+        if (colonyStatsText != null)
+            colonyStatsText.text = $"Cap: {t.StorageCap}   |   Growth: {t.Warehouse[0]}/{Town.FOOD_GROWTH_THRESHOLD}";
 
         if (ledgerSummaryText != null)
             ledgerSummaryText.text = t.BuildLedgerSummary();
