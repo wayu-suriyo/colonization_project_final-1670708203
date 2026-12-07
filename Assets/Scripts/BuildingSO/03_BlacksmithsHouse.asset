@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 24cfce0f01f7dd849bd65f809e54373e, type: 3}
+  m_Name: 03_BlacksmithsHouse
+  m_EditorClassIdentifier: Assembly-CSharp::BuildingData
+  buildingType: 3
+  buildingName: Blacksmith's House
+  description: Forges Iron Ore into Tools.
+  icon: {fileID: 21300000, guid: 5e06837f14ca1444ca0b0f12cc10d250, type: 3}
+  isStarterBuilding: 1
+  hammerCost: 0
+  goldRushCost: 0
+  maxWorkers: 3
+  inputProductId: 6
+  outputProductId: 14
+  baseRatePerWorker: 3
+  hasExpert: 1
+  expertUnitType: 11
+  plotPosition: {x: 398, y: 260}

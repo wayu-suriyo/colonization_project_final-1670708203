@@ -1,0 +1,19 @@
+public enum BuildingType
+{
+    TownHall,
+    CarpentersShop,
+    Warehouse,
+    BlacksmithsHouse,
+    RumDistillersHouse,
+    TobacconistsHouse,
+    WeaversHouse,
+    FurTradersHouse,
+    Armory,
+    Church,
+    Dock,
+    Stable,
+    Stockade,
+    PrintingPress,
+    Schoolhouse,
+    CustomHouse
+}

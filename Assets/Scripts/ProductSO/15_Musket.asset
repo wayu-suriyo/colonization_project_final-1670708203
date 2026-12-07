@@ -15,6 +15,6 @@ MonoBehaviour:
   id: 15
   productName: Muskets
   icons:
-  - {fileID: 21300000, guid: defb1265f5963de44940dfa73dea9e17, type: 3}
+  - {fileID: 21300000, guid: 87bdebe40fc684f408f42b3aff080c60, type: 3}
   startBid: 12
   startAsk: 13

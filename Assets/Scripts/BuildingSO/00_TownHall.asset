@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 24cfce0f01f7dd849bd65f809e54373e, type: 3}
+  m_Name: 00_TownHall
+  m_EditorClassIdentifier: Assembly-CSharp::BuildingData
+  buildingType: 0
+  buildingName: Town Hall
+  description: Produces Liberty Bells (+50% with Printing Press).
+  icon: {fileID: 21300000, guid: 759b5fdfb21134f4285ab36647566e52, type: 3}
+  isStarterBuilding: 1
+  hammerCost: 0
+  goldRushCost: 0
+  maxWorkers: 3
+  inputProductId: -1
+  outputProductId: -1
+  baseRatePerWorker: 3
+  hasExpert: 1
+  expertUnitType: 24
+  plotPosition: {x: 450, y: 138}

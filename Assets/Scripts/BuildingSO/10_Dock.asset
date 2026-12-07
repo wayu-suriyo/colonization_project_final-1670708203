@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 24cfce0f01f7dd849bd65f809e54373e, type: 3}
+  m_Name: 10_Dock
+  m_EditorClassIdentifier: Assembly-CSharp::BuildingData
+  buildingType: 10
+  buildingName: Dock
+  description: Grants +2 Food on adjacent Ocean hexes.
+  icon: {fileID: 21300000, guid: 8e4355d5bcbbfb2428f970c52b0494a6, type: 3}
+  isStarterBuilding: 0
+  hammerCost: 12
+  goldRushCost: 120
+  maxWorkers: 0
+  inputProductId: -1
+  outputProductId: -1
+  baseRatePerWorker: 0
+  hasExpert: 0
+  expertUnitType: 0
+  plotPosition: {x: 992, y: 502}
