@@ -64,7 +64,7 @@ public class BuildingSlot : MonoBehaviour, IDropHandler, IPointerClickHandler
                 buildingImage.color = Color.white;
 
             if (frameHighlight != null)
-                frameHighlight.color = new Color(0.85f, 0.70f, 0.35f, 0.40f);
+                frameHighlight.color = new Color(0.10f, 0.14f, 0.20f, 0.20f);
 
             if (statusText != null)
                 statusText.text = BuildActiveStatusLabel();
@@ -72,14 +72,14 @@ public class BuildingSlot : MonoBehaviour, IDropHandler, IPointerClickHandler
         else
         {
             if (buildingImage != null)
-                buildingImage.color = new Color(0.55f, 0.80f, 1f, 0.50f);
+                buildingImage.color = new Color(0.65f, 0.85f, 1f, 0.62f);
 
             bool isTarget = town.CurrentBuildTarget == buildingData.buildingType;
             if (frameHighlight != null)
             {
                 frameHighlight.color = isTarget
-                    ? new Color(1f, 0.85f, 0.20f, 0.95f)
-                    : new Color(0.35f, 0.55f, 0.75f, 0.35f);
+                    ? new Color(0.95f, 0.78f, 0.22f, 0.34f)
+                    : new Color(0.12f, 0.20f, 0.32f, 0.22f);
             }
 
             if (statusText != null)
@@ -188,6 +188,10 @@ public class BuildingSlot : MonoBehaviour, IDropHandler, IPointerClickHandler
         {
             unitDrag.IconParent = workerParent;
             unitObj.transform.position = workerParent.position;
+            LayoutElement le = unitObj.GetComponent<LayoutElement>() ?? unitObj.AddComponent<LayoutElement>();
+            le.preferredWidth = 44f;
+            le.preferredHeight = 44f;
+            unitObj.GetComponent<RectTransform>().sizeDelta = new Vector2(44f, 44f);
         }
 
         unitDrag.LandUnit.UnitStatus = UnitStatus.WorkInTown;

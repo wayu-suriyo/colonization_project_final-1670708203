@@ -949,6 +949,10 @@ public class UIManager : MonoBehaviour
                 if (worker == null) continue;
                 GameObject unitObj = Instantiate(unitDragPrefab, slot.WorkerParent);
                 allUnitDrags.Add(unitObj);
+                LayoutElement le = unitObj.GetComponent<LayoutElement>() ?? unitObj.AddComponent<LayoutElement>();
+                le.preferredWidth = 44f;
+                le.preferredHeight = 44f;
+                unitObj.GetComponent<RectTransform>().sizeDelta = new Vector2(44f, 44f);
 
                 UnitDrag unitDrag = unitObj.GetComponent<UnitDrag>();
                 unitDrag.UnitInit(worker);
@@ -991,10 +995,16 @@ public class UIManager : MonoBehaviour
 
         if (crossBellText != null)
         {
+            BuildingData churchData = GameManager.instance.GetBuildingData(BuildingType.Church);
+            int projCrosses = t.HasBuilding(BuildingType.Church) ? 2 + t.GetBuildingOutputPerTurn(churchData) : 0;
+            BuildingData hallData = GameManager.instance.GetBuildingData(BuildingType.TownHall);
+            int projBells = 1 + t.GetBuildingOutputPerTurn(hallData);
+            if (t.HasBuilding(BuildingType.PrintingPress)) projBells = Mathf.CeilToInt(projBells * 1.5f);
+
             string churchStatus = t.HasBuilding(BuildingType.Church)
-                ? $"Crosses: {t.CrossesStored}/{Town.CROSS_IMMIGRANT_THRESHOLD} (+{t.CrossNum}/t)"
+                ? $"Crosses: {t.CrossesStored}/{Town.CROSS_IMMIGRANT_THRESHOLD} (+{projCrosses}/t)"
                 : "Church: Not Built";
-            crossBellText.text = $"Liberty Bells: {t.BellsStored} (+{t.BellNum}/t)   |   {churchStatus}";
+            crossBellText.text = $"Liberty Bells: {t.BellsStored} (+{projBells}/t)   |   {churchStatus}";
         }
 
         BuildingData targetData = GameManager.instance.GetBuildingData(t.CurrentBuildTarget);

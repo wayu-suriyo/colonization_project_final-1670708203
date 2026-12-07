@@ -181,7 +181,7 @@ public class TerrainSlot : MonoBehaviour, IDropHandler
         yieldIconList.Clear();
         yieldText.gameObject.SetActive(false);
 
-        if (hex.YieldID == 0)
+        if (hex != null && hex.YieldID == 0)
             uiMgr.UpdateTotalFoodIcons();
     }
 
