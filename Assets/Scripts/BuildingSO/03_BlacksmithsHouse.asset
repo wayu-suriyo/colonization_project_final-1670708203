@@ -25,4 +25,4 @@ MonoBehaviour:
   baseRatePerWorker: 3
   hasExpert: 1
   expertUnitType: 11
-  plotPosition: {x: 422, y: 224}
+  plotPosition: {x: 435, y: 236}

@@ -76,23 +76,22 @@ public class BuildingSlot : MonoBehaviour, IDropHandler, IPointerClickHandler
         else
         {
             if (buildingImage != null)
-                buildingImage.color = new Color(0.72f, 0.88f, 1f, 0.60f);
+                buildingImage.color = new Color(0.72f, 0.88f, 1f, 0.62f);
 
             bool isTarget = town.CurrentBuildTarget == buildingData.buildingType;
             if (frameHighlight != null)
             {
                 frameHighlight.color = isTarget
-                    ? new Color(0.95f, 0.78f, 0.22f, 0.30f)
-                    : new Color(0.08f, 0.14f, 0.24f, 0.20f);
+                    ? new Color(0.95f, 0.78f, 0.22f, 0.22f)
+                    : new Color(0f, 0f, 0f, 0f);
             }
 
             Outline slotOutline = GetComponent<Outline>();
             if (slotOutline != null)
             {
-                slotOutline.enabled = true;
-                slotOutline.effectColor = isTarget
-                    ? new Color(1f, 0.84f, 0.28f, 0.90f)
-                    : new Color(0.55f, 0.78f, 1f, 0.55f);
+                slotOutline.enabled = isTarget;
+                if (isTarget)
+                    slotOutline.effectColor = new Color(1f, 0.84f, 0.28f, 0.90f);
             }
 
             if (statusText != null)
