@@ -208,12 +208,33 @@ public class EuropeManager : MonoBehaviour
 
         if (n < 10)
         {
-            int max = GameManager.instance.LandUnitData.Length;
-            int id = Random.Range(0, max);
-            if (id == 3 || id == 4)//Indian
-                return;
-            UIManager.instance.CreateRandomImmigrantsUnitDragInEuropePort(id);
-            DialogManager.instance.ImmigrantsNotification(id);
+            SpawnGuaranteedImmigrant();
         }
+    }
+
+    public void SpawnGuaranteedImmigrant()
+    {
+        int max = GameManager.instance.LandUnitData.Length;
+        int id = Random.Range(0, max);
+        if (id == 3 || id == 4) // Indian
+            id = 0;
+        UIManager.instance.CreateRandomImmigrantsUnitDragInEuropePort(id);
+        DialogManager.instance.ImmigrantsNotification(id);
+    }
+
+    public bool RecruitImmigrantForGold(int cost = 400)
+    {
+        if (GameManager.instance.PlayerFaction.Money < cost)
+            return false;
+
+        GameManager.instance.PlayerFaction.Money -= cost;
+        int max = GameManager.instance.LandUnitData.Length;
+        int id = Random.Range(0, max);
+        if (id == 3 || id == 4)
+            id = 0;
+
+        UIManager.instance.CreateRandomImmigrantsUnitDragInEuropePort(id);
+        UIManager.instance.UpdateMoneyEuropeText();
+        return true;
     }
 }

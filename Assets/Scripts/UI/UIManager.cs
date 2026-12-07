@@ -152,6 +152,35 @@ public class UIManager : MonoBehaviour
     private UnitDrag curUnitIcon; //current land Unit icon a player has selected
     public UnitDrag CurUnitIcon { get { return curUnitIcon; } set { curUnitIcon = value; } }
 
+    [Header("16 Buildings & Town Ledger")]
+    [SerializeField]
+    private BuildingSlot[] buildingSlots;
+    public BuildingSlot[] BuildingSlots { get { return buildingSlots; } set { buildingSlots = value; } }
+
+    [SerializeField]
+    private TMP_Text townHeaderText;
+    public TMP_Text TownHeaderText { get { return townHeaderText; } set { townHeaderText = value; } }
+
+    [SerializeField]
+    private TMP_Text ledgerSummaryText;
+    public TMP_Text LedgerSummaryText { get { return ledgerSummaryText; } set { ledgerSummaryText = value; } }
+
+    [SerializeField]
+    private TMP_Text buildQueueText;
+    public TMP_Text BuildQueueText { get { return buildQueueText; } set { buildQueueText = value; } }
+
+    [SerializeField]
+    private Button rushBuildButton;
+    public Button RushBuildButton { get { return rushBuildButton; } set { rushBuildButton = value; } }
+
+    [SerializeField]
+    private TMP_Text rushBuildButtonText;
+    public TMP_Text RushBuildButtonText { get { return rushBuildButtonText; } set { rushBuildButtonText = value; } }
+
+    [SerializeField]
+    private TMP_Text crossBellText;
+    public TMP_Text CrossBellText { get { return crossBellText; } set { crossBellText = value; } }
+
     public static UIManager instance;
 
     void Awake()
@@ -211,7 +240,7 @@ public class UIManager : MonoBehaviour
     {
         foreach (Unit unit in hex.UnitsInHex)
         {
-            if (unit.UnitStatus == UnitStatus.WorkInField)
+            if (unit.UnitStatus == UnitStatus.WorkInField || unit.UnitStatus == UnitStatus.WorkInTown)
                 unit.gameObject.SetActive(false);
         }
     }
@@ -281,9 +310,15 @@ public class UIManager : MonoBehaviour
         SetupUnitDragWorkingInTerrain();
         SetupYieldInTerrain();
 
+        //Buildings & Workers in Buildings
+        SetupBuildingSlots(GameManager.instance.CurTown);
+        SetupUnitDragWorkingInBuildings(GameManager.instance.CurTown);
+
         //Town Info
         UpdateTotalFoodIcons();
         SetupStockSlots(curHex);
+        UpdateTownHeaderUI();
+        UpdateTownLedgerUI();
 
         //Ship
         SetupShipsInPort(curHex);
@@ -884,5 +919,136 @@ public class UIManager : MonoBehaviour
 
         UnitDrag unitDrag = unitObj.GetComponent<UnitDrag>();
         unitDrag.UnitInit(landUnit);
+    }
+
+    public void SetupBuildingSlots(Town town)
+    {
+        if (buildingSlots == null || town == null || GameManager.instance.BuildingData == null)
+            return;
+
+        int count = Mathf.Min(buildingSlots.Length, GameManager.instance.BuildingData.Length);
+        for (int i = 0; i < count; i++)
+        {
+            if (buildingSlots[i] != null)
+                buildingSlots[i].Init(town, GameManager.instance.BuildingData[i]);
+        }
+    }
+
+    public void SetupUnitDragWorkingInBuildings(Town town)
+    {
+        if (buildingSlots == null || town == null)
+            return;
+
+        foreach (BuildingSlot slot in buildingSlots)
+        {
+            if (slot == null || slot.State == null || slot.WorkerParent == null)
+                continue;
+
+            foreach (LandUnit worker in slot.State.assignedWorkers)
+            {
+                if (worker == null) continue;
+                GameObject unitObj = Instantiate(unitDragPrefab, slot.WorkerParent);
+                allUnitDrags.Add(unitObj);
+
+                UnitDrag unitDrag = unitObj.GetComponent<UnitDrag>();
+                unitDrag.UnitInit(worker);
+                unitDrag.IconParent = slot.WorkerParent;
+                unitDrag.WorkAtNewBuildingSlot(slot);
+            }
+            slot.RefreshVisuals();
+        }
+    }
+
+    public void RefreshAllBuildingSlots()
+    {
+        if (buildingSlots == null)
+            return;
+
+        foreach (BuildingSlot slot in buildingSlots)
+        {
+            if (slot != null)
+                slot.RefreshVisuals();
+        }
+    }
+
+    public void UpdateTownHeaderUI()
+    {
+        if (townHeaderText != null && GameManager.instance != null && GameManager.instance.CurTown != null)
+        {
+            Town t = GameManager.instance.CurTown;
+            townHeaderText.text = $"{t.TownName}  —  {t.Faction.Nation}  |  Year {GameManager.instance.Year}";
+        }
+    }
+
+    public void UpdateTownLedgerUI()
+    {
+        Town t = GameManager.instance != null ? GameManager.instance.CurTown : null;
+        if (t == null)
+            return;
+
+        if (ledgerSummaryText != null)
+            ledgerSummaryText.text = t.BuildLedgerSummary();
+
+        if (crossBellText != null)
+        {
+            string churchStatus = t.HasBuilding(BuildingType.Church)
+                ? $"Crosses: {t.CrossesStored}/{Town.CROSS_IMMIGRANT_THRESHOLD} (+{t.CrossNum}/t)"
+                : "Church: Not Built";
+            crossBellText.text = $"Liberty Bells: {t.BellsStored} (+{t.BellNum}/t)   |   {churchStatus}";
+        }
+
+        BuildingData targetData = GameManager.instance.GetBuildingData(t.CurrentBuildTarget);
+        TownBuildingState targetState = t.GetBuildingState(t.CurrentBuildTarget);
+
+        if (buildQueueText != null)
+        {
+            if (targetData != null && targetState != null && !targetState.isBuilt)
+            {
+                buildQueueText.text =
+                    $"Building: <color=#FFD700>{targetData.buildingName}</color>  ({t.HammersStored}/{targetData.hammerCost} Hammers)";
+            }
+            else
+            {
+                buildQueueText.text = "<color=#7CFC00>All 16 Colony Buildings Complete!</color>";
+            }
+        }
+
+        if (rushBuildButton != null)
+        {
+            bool canRush = targetData != null && targetState != null && !targetState.isBuilt &&
+                           t.Faction.Money >= targetData.goldRushCost;
+            rushBuildButton.gameObject.SetActive(targetData != null && targetState != null && !targetState.isBuilt);
+            rushBuildButton.interactable = canRush;
+            if (rushBuildButtonText != null && targetData != null)
+                rushBuildButtonText.text = $"Rush ({targetData.goldRushCost}G)";
+        }
+    }
+
+    public void OnRushBuildButtonClicked()
+    {
+        Town t = GameManager.instance != null ? GameManager.instance.CurTown : null;
+        if (t != null && t.RushBuildCurrentTarget())
+        {
+            RefreshAllBuildingSlots();
+            UpdateTownLedgerUI();
+            UpdateMoneyText();
+            if (GameManager.instance.CurTown.CurHex != null)
+            {
+                Hex[] around = HexCalculator.GetHexAroundToArray(GameManager.instance.AllHexes, t.CurHex);
+                SetupHexSlots(t.CurHex, around);
+                SetupYieldInTerrain();
+                UpdateTotalFoodIcons();
+            }
+        }
+    }
+
+    public void OnRecruitButtonClicked()
+    {
+        if (EuropeManager.instance != null && EuropeManager.instance.RecruitImmigrantForGold(400))
+        {
+            DestroyOldUnitDrag();
+            SetupUnitDragInEuropePort();
+            UpdateMoneyEuropeText();
+        }
     }
 }

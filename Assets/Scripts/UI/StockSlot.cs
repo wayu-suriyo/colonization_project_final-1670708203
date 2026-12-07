@@ -71,6 +71,8 @@ public class StockSlot : MonoBehaviour, IDropHandler
             gameMgr.PlayerFaction.Money +=
                 cargoDrag.Cargo.Quantity * EUMgr.EuropeStocks[productId].BidPrice;
 
+            gameMgr.RecordEuropeSale(productId, cargoDrag.Cargo.Quantity);
+
             uiMgr.UpdateMoneyEuropeText();
 
             EUMgr.UpdateEuropePrice(productId);

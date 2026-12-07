@@ -29,6 +29,9 @@ public class OutsideSlot : MonoBehaviour, IDropHandler
         unitDrag.IconParent = transform;
 
         unitDrag.QuitOldTerrainSlot(); //old slot remove this labor
+        unitDrag.QuitOldBuildingSlot();
         unitDrag.LandUnit.UnitStatus = UnitStatus.None;
+        if (UIManager.instance != null)
+            UIManager.instance.UpdateTownLedgerUI();
     }
 }

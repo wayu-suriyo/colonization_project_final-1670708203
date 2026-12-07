@@ -80,6 +80,7 @@ public class TerrainSlot : MonoBehaviour, IDropHandler
             return;
 
         unitDrag.QuitOldTerrainSlot(); //old slot remove this labor
+        unitDrag.QuitOldBuildingSlot();
         unitDrag.WorkAtNewTerrainSlot(this); //this slot is remembered in this labor
 
         unitDrag.IconParent = laborParent;
@@ -89,10 +90,14 @@ public class TerrainSlot : MonoBehaviour, IDropHandler
         hex.Labor = unitDrag.LandUnit;
 
         uiMgr.SelectProfession(this);
+        uiMgr.UpdateTownLedgerUI();
     }
 
     public void HexSlotInit(Hex hexData)
     {
+        forestImage.gameObject.SetActive(false);
+        townImage.gameObject.SetActive(false);
+
         if (hexData != null)
         {
             hex = hexData;
@@ -199,6 +204,9 @@ public class TerrainSlot : MonoBehaviour, IDropHandler
 
             if (hex.HasTown)
                 normalYield[i] = Mathf.CeilToInt(normalYield[i] / 2f);
+
+            if (i == 0 && hex.HexType == HexType.Ocean && gameMgr != null && gameMgr.CurTown != null && gameMgr.CurTown.HasBuilding(BuildingType.Dock))
+                normalYield[i] += 2;
 
             if (normalYield[i] < 0)
                 normalYield[i] = 0;

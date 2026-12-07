@@ -230,6 +230,8 @@ public static class HexCalculator
         foreach (HexDirection dir in directions)
         {
             Hex hex = FindHexByDir(currentHex, dir, allHexes);
+            if (hex == null)
+                continue;
 
             if (unit.UnitType == UnitType.Naval && hex.HexType == HexType.Ocean)
                 hexesAround.Add(hex);

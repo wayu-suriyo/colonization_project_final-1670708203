@@ -160,6 +160,13 @@ public class DialogManager : MonoBehaviour
             " <color=yellow>Tobacco</color> and <color=yellow>Cotton</color>.";
         dialogs[5].ShowNotiText(text);
     }
+
+    public void ShowKingQuestCompletedDialog()
+    {
+        ToggleKingDialog(true);
+        string text = "Splendid work, Viceroy! You have delivered <color=yellow>Sugar</color>, <color=yellow>Tobacco</color>, and <color=yellow>Cotton</color> to Europe. The Crown awards your treasury <color=yellow>+500 Gold</color>!";
+        dialogs[5].ShowNotiText(text);
+    }
     #endregion
 
     #region Colony Dialog
@@ -194,6 +201,12 @@ public class DialogManager : MonoBehaviour
     {
         ToggleColonyDialog(true);
         dialogs[6].NotifyAboutBuildingSettlement();
+    }
+
+    public void ShowColonyNotice(string message)
+    {
+        ToggleColonyDialog(true);
+        dialogs[6].ShowNotiText(message);
     }
     #endregion
 
@@ -250,6 +263,18 @@ public class DialogManager : MonoBehaviour
     public void ToggleMakeLandfallEvent(bool flag)
     {
         eventPanels[1].SetActive(flag);
+    }
+
+    public void ToggleFirstColonyEvent(bool flag)
+    {
+        if (eventPanels != null && eventPanels.Length > 2 && eventPanels[2] != null)
+            eventPanels[2].SetActive(flag);
+    }
+
+    public void ToggleFirstTradeEvent(bool flag)
+    {
+        if (eventPanels != null && eventPanels.Length > 3 && eventPanels[3] != null)
+            eventPanels[3].SetActive(flag);
     }
     #endregion
 }

@@ -1,4 +1,3 @@
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -63,25 +62,44 @@ public class CargoSlot : MonoBehaviour, IDropHandler
         if (stockDrag == null)
             return;
 
-        /*cargoDrag.IconParent = transform;
-        cargoObj.transform.position = transform.position;*/
+        if (uiMgr.InEurope)
+        {
+            int askPrice = EUMgr.EuropeStocks[stockDrag.Cargo.ProductID].AskPrice;
+            if (askPrice > 0)
+            {
+                int maxAffordable = Mathf.Max(0, gameMgr.PlayerFaction.Money / askPrice);
+                if (maxAffordable <= 0)
+                    return;
 
-        int cargoLeft = ship.AddCargo(holdId, stockDrag.Cargo);
-        
+                int originalQty = stockDrag.Cargo.Quantity;
+                int attemptQty = Mathf.Min(originalQty, maxAffordable);
+                int unbought = originalQty - attemptQty;
+                stockDrag.Cargo.Quantity = attemptQty;
+
+                int cargoLeft = ship.AddCargo(holdId, stockDrag.Cargo);
+                int boughtQty = attemptQty - cargoLeft;
+
+                uiMgr.UpdateCargoSlots(ship, uiMgr.CargoSlotsEurope);
+                gameMgr.PlayerFaction.Money -= boughtQty * askPrice;
+                uiMgr.UpdateMoneyEuropeText();
+                EUMgr.UpdateEuropePrice(stockDrag.Cargo.ProductID);
+
+                stockDrag.Cargo.Quantity = unbought + cargoLeft;
+                return;
+            }
+        }
+
+        int cargoLeftTown = ship.AddCargo(holdId, stockDrag.Cargo);
+
         if (uiMgr.InEurope)
         {
             uiMgr.UpdateCargoSlots(ship, uiMgr.CargoSlotsEurope);
-            //Buy from market
-            gameMgr.PlayerFaction.Money -=
-                stockDrag.Cargo.Quantity * EUMgr.EuropeStocks[stockDrag.Cargo.ProductID].AskPrice;
-
             uiMgr.UpdateMoneyEuropeText();
-
             EUMgr.UpdateEuropePrice(stockDrag.Cargo.ProductID);
         }
         else
             uiMgr.UpdateCargoSlots(ship, uiMgr.CargoSlots);
 
-        stockDrag.Cargo.Quantity = cargoLeft;
+        stockDrag.Cargo.Quantity = cargoLeftTown;
     }
 }

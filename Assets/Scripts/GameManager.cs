@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using UnityEditor.Experimental.GraphView;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -111,6 +110,14 @@ public class GameManager : MonoBehaviour
     public ProductData[] ProductData { get { return productData; } }
 
     [SerializeField]
+    private BuildingData[] buildingData;
+    public BuildingData[] BuildingData { get { return buildingData; } }
+
+    [SerializeField]
+    private Sprite hammerIcon;
+    public Sprite HammerIcon { get { return hammerIcon; } }
+
+    [SerializeField]
     private int year = 1600;
     public int Year { get { return year; } set { year = value; } }
 
@@ -129,6 +136,24 @@ public class GameManager : MonoBehaviour
 
     private bool firstTimeMakeLandfall = false;
     public bool FirstTimeMakeLandfall { get { return firstTimeMakeLandfall; } set { firstTimeMakeLandfall = value; } }
+
+    private bool firstColonyFounded = false;
+    public bool FirstColonyFounded { get { return firstColonyFounded; } }
+
+    private bool firstTradeCompleted = false;
+    public bool FirstTradeCompleted { get { return firstTradeCompleted; } }
+
+    private int sugarSoldToEurope;
+    public int SugarSoldToEurope { get { return sugarSoldToEurope; } }
+
+    private int tobaccoSoldToEurope;
+    public int TobaccoSoldToEurope { get { return tobaccoSoldToEurope; } }
+
+    private int cottonSoldToEurope;
+    public int CottonSoldToEurope { get { return cottonSoldToEurope; } }
+
+    private bool kingQuestCompleted = false;
+    public bool KingQuestCompleted { get { return kingQuestCompleted; } }
 
     public static GameManager instance;
 
@@ -156,6 +181,19 @@ public class GameManager : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        if (Keyboard.current == null)
+            return;
+
+        if (Keyboard.current.eKey.wasPressedThisFrame)
+            EuropePanel();
+
+        bool uiModalOpen = UIManager.instance != null &&
+            ((UIManager.instance.TownPanel != null && UIManager.instance.TownPanel.activeInHierarchy) ||
+             UIManager.instance.InEurope);
+
+        if (uiModalOpen)
+            return;
+
         if (Keyboard.current.iKey.wasPressedThisFrame)
             ToggleHexText();
 
@@ -164,9 +202,6 @@ public class GameManager : MonoBehaviour
 
         if (Keyboard.current.backspaceKey.wasPressedThisFrame)
             Endturn();
-
-        if (Keyboard.current.eKey.wasPressedThisFrame)
-            EuropePanel();
     }
 
     private void GenerateAllHexes()
@@ -500,6 +535,13 @@ public class GameManager : MonoBehaviour
         curHex.Town = town;
 
         curTown = town;
+
+        if (faction == playerFaction && !firstColonyFounded)
+        {
+            firstColonyFounded = true;
+            if (DialogManager.instance != null)
+                DialogManager.instance.ToggleFirstColonyEvent(true);
+        }
     }
 
     private void GenerateAllNativeTowns()
@@ -777,12 +819,23 @@ public class GameManager : MonoBehaviour
 
     private void CalculateCombatLogic(Unit ourUnit, Unit enemyUnit)
     {
-        if (ourUnit.Strength > enemyUnit.Strength)
+        int ourStr = ourUnit.Strength;
+        int enemyStr = enemyUnit.Strength;
+
+        if (ourUnit.CurHex != null && ourUnit.CurHex.HasTown && ourUnit.CurHex.Town != null &&
+            ourUnit.CurHex.Town.Faction == ourUnit.Faction && ourUnit.CurHex.Town.HasBuilding(BuildingType.Stockade))
+            ourStr += 2;
+
+        if (enemyUnit.CurHex != null && enemyUnit.CurHex.HasTown && enemyUnit.CurHex.Town != null &&
+            enemyUnit.CurHex.Town.Faction == enemyUnit.Faction && enemyUnit.CurHex.Town.HasBuilding(BuildingType.Stockade))
+            enemyStr += 2;
+
+        if (ourStr > enemyStr)
         {
             winner = ourUnit;
             loser = enemyUnit;
         }
-        else if (ourUnit.Strength < enemyUnit.Strength)
+        else if (ourStr < enemyStr)
         {
             winner = enemyUnit;
             loser = ourUnit;
@@ -990,7 +1043,11 @@ public class GameManager : MonoBehaviour
             //ArriveAtPort
             unit.UnitStatus = UnitStatus.None;
             unit.ChangeStatusIcon();
-            gameObject.transform.parent = faction.UnitParent.transform;
+            unit.transform.parent = faction.UnitParent.transform;
+            unit.SetupPosition(hex);
+            unit.transform.position = hex.Pos;
+            if (!hex.UnitsInHex.Contains(unit))
+                hex.UnitsInHex.Add(unit);
             unit.TransportShip = null;
         }
         ship.Passengers.Clear();
@@ -1122,6 +1179,124 @@ public class GameManager : MonoBehaviour
         {
             DialogManager.instance.ToggleMakeLandfallEvent(true);
             firstTimeMakeLandfall = true;
+        }
+    }
+
+    public BuildingData GetBuildingData(BuildingType type)
+    {
+        if (buildingData == null)
+            return null;
+
+        foreach (BuildingData b in buildingData)
+        {
+            if (b != null && b.buildingType == type)
+                return b;
+        }
+        return null;
+    }
+
+    public int GetBuildingWorkerOutput(LandUnit worker, BuildingData data)
+    {
+        if (worker == null || data == null)
+            return 0;
+
+        int rate = data.baseRatePerWorker > 0 ? data.baseRatePerWorker : 3;
+        if (data.hasExpert && worker.LandUnitType == data.expertUnitType)
+            return rate * 2;
+        if (worker.LandUnitType == LandUnitType.PettyCriminals)
+            return Mathf.Max(1, rate - 1);
+        return rate;
+    }
+
+    public void RecordEuropeSale(int productId, int quantity)
+    {
+        if (quantity <= 0)
+            return;
+
+        if (!firstTradeCompleted)
+        {
+            firstTradeCompleted = true;
+            if (DialogManager.instance != null)
+                DialogManager.instance.ToggleFirstTradeEvent(true);
+        }
+
+        if (productId == 1) sugarSoldToEurope += quantity;
+        else if (productId == 2) tobaccoSoldToEurope += quantity;
+        else if (productId == 3) cottonSoldToEurope += quantity;
+
+        if (!kingQuestCompleted &&
+            sugarSoldToEurope >= 10 &&
+            tobaccoSoldToEurope >= 10 &&
+            cottonSoldToEurope >= 10)
+        {
+            kingQuestCompleted = true;
+            playerFaction.Money += 500;
+            if (UIManager.instance != null)
+            {
+                UIManager.instance.UpdateMoneyText();
+                UIManager.instance.UpdateMoneyEuropeText();
+            }
+            if (DialogManager.instance != null)
+                DialogManager.instance.ShowKingQuestCompletedDialog();
+        }
+    }
+
+    public LandUnit SpawnFreeColonistInTown(Town town)
+    {
+        if (town == null || town.CurHex == null || landUnitData == null || landUnitData.Length == 0)
+            return null;
+
+        GameObject obj = Instantiate(landUnitPrefab, town.CurHex.Pos, Quaternion.identity, town.Faction.UnitParent);
+        LandUnit unit = obj.GetComponent<LandUnit>();
+        unit.UnitInit(this, UIManager.instance, town.Faction, landUnitData[0]);
+        unit.SetupPosition(town.CurHex);
+        town.CurHex.UnitsInHex.Add(unit);
+        town.Faction.Units.Add(unit);
+        if (curUnit != null && curUnit.CurHex == town.CurHex)
+            obj.SetActive(false);
+
+        if (DialogManager.instance != null)
+            DialogManager.instance.ShowColonyNotice($"Population grew in <color=yellow>{town.TownName}</color>! A new <color=yellow>Free Colonist</color> is ready.");
+
+        return unit;
+    }
+
+    public void PromoteColonistToExpert(LandUnit worker, int newLandUnitDataId)
+    {
+        if (worker == null || landUnitData == null || newLandUnitDataId < 0 || newLandUnitDataId >= landUnitData.Length)
+            return;
+
+        Hex prevHex = worker.CurHex;
+        UnitStatus prevStatus = worker.UnitStatus;
+        worker.UnitInit(this, UIManager.instance, worker.Faction, landUnitData[newLandUnitDataId]);
+        if (prevHex != null)
+            worker.SetupPosition(prevHex);
+        worker.UnitStatus = prevStatus;
+    }
+
+    public void SelectNextPlayerUnitPublic()
+    {
+        SelectNextPlayerUnit();
+    }
+
+    public void TriggerClearForest()
+    {
+        if (curUnit is LandUnit lu)
+            lu.ClearingLand();
+    }
+
+    public void TriggerBuildSettlement()
+    {
+        if (curUnit is LandUnit lu)
+            lu.BuildSettlement();
+    }
+
+    public void OpenCurrentHexTown()
+    {
+        if (curUnit != null && curUnit.CurHex != null && curUnit.CurHex.HasTown &&
+            curUnit.CurHex.Town != null && curUnit.CurHex.Town.Faction == playerFaction)
+        {
+            SetupCurrentTown(curUnit.CurHex.Town);
         }
     }
 }
