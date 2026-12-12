@@ -141,6 +141,7 @@ public class GameManager : MonoBehaviour
     public bool FirstColonyFounded { get { return firstColonyFounded; } }
 
     private bool pendingFirstColonyEvent = false;
+    private NavalUnit recentlyReturnedShip = null;
 
     private bool firstTradeCompleted = false;
     public bool FirstTradeCompleted { get { return firstTradeCompleted; } }
@@ -383,6 +384,9 @@ public class GameManager : MonoBehaviour
 
     public void SelectPlayerUnit(Unit unit)
     {
+        if (unit == null)
+            return;
+
         if (curUnit != null)
         {
             ClearToggleBorder(curUnit);
@@ -392,7 +396,24 @@ public class GameManager : MonoBehaviour
                 curUnit.gameObject.SetActive(false);
         }
 
-        if (unit.UnitType == UnitType.Land && unit.UnitStatus != UnitStatus.WorkInField && unit.UnitStatus != UnitStatus.Hidden)
+        if (unit is LandUnit landUnit && landUnit.UnitStatus == UnitStatus.OnBoard &&
+            landUnit.TransportShip != null && landUnit.TransportShip.CurHex != null)
+        {
+            Hex shipHex = landUnit.TransportShip.CurHex;
+            if (landUnit.CurHex != shipHex)
+            {
+                if (landUnit.CurHex != null)
+                    landUnit.CurHex.UnitsInHex.Remove(landUnit);
+                landUnit.SetupPosition(shipHex);
+            }
+            landUnit.transform.position = shipHex.Pos;
+            landUnit.CurPos = shipHex.Pos;
+        }
+
+        if (unit.UnitType == UnitType.Land &&
+            unit.UnitStatus != UnitStatus.WorkInField &&
+            unit.UnitStatus != UnitStatus.WorkInTown &&
+            unit.UnitStatus != UnitStatus.Hidden)
         {
             unit.gameObject.SetActive(true);
             unit.SetUnitToFrontLayerOrder();
@@ -400,7 +421,7 @@ public class GameManager : MonoBehaviour
 
         curUnit = unit;
 
-        if (unit.UnitStatus != UnitStatus.Hidden)
+        if (unit.UnitStatus != UnitStatus.Hidden && unit.CurHex != null)
             CameraController.instance.MoveCamera(curUnit.transform.position);
 
         HideOtherLandUnits(curUnit);
@@ -417,6 +438,9 @@ public class GameManager : MonoBehaviour
 
     public void LeaveSeenFogAroundUnit(Unit unit)
     {
+        if (unit == null || unit.CurHex == null)
+            return;
+
         unit.CurHex.SeenHex();
 
         List<Hex> adjHexes = HexCalculator.GetHexAround(allHexes, unit.CurHex);
@@ -431,8 +455,14 @@ public class GameManager : MonoBehaviour
 
     public void ClearDarkFogAroundEveryUnit(Faction faction)
     {
+        if (faction == null)
+            return;
+
         foreach (Unit unit in faction.Units)
         {
+            if (unit == null || unit.CurHex == null || unit.UnitStatus == UnitStatus.Hidden)
+                continue;
+
             //Debug.Log($"{unit.UnitName} discovers:");
             ClearDarkFogAroundUnit(unit);
         }
@@ -518,6 +548,7 @@ public class GameManager : MonoBehaviour
     private void GeneratePassengerUnit(Faction faction, Hex hex, int unitId, bool show, NavalUnit ship)//ship passengers
     {
         GameObject obj = Instantiate(landUnitPrefab, hex.Pos, Quaternion.identity, ship.PassengerParent.transform);
+        obj.transform.localPosition = Vector3.zero;
         LandUnit unit = obj.GetComponent<LandUnit>();
 
         unit.UnitInit(this, UIManager.instance, faction, landUnitData[unitId]);
@@ -569,12 +600,13 @@ public class GameManager : MonoBehaviour
         {
             int idx = (startIndex + offset) % count;
             Unit candidate = playerFaction.Units[idx];
-            if (candidate == null)
+            if (candidate == null || candidate.CurHex == null)
                 continue;
 
             if (candidate.UnitStatus == UnitStatus.WorkInField ||
                 candidate.UnitStatus == UnitStatus.WorkInTown ||
-                candidate.UnitStatus == UnitStatus.Hidden)
+                candidate.UnitStatus == UnitStatus.Hidden ||
+                candidate.UnitStatus == UnitStatus.ToBoard)
                 continue;
 
             SelectPlayerUnit(candidate);
@@ -666,7 +698,7 @@ public class GameManager : MonoBehaviour
 
     public void CheckUnitClearingLand(Faction faction, Unit unit)
     {
-        if (unit.UnitStatus == UnitStatus.Clearing)
+        if (unit != null && unit.UnitStatus == UnitStatus.Clearing && unit.CurHex != null)
         {
             unit.CurHex.ClearForest();
             unit.UnitStatus = UnitStatus.None;
@@ -676,7 +708,7 @@ public class GameManager : MonoBehaviour
 
     public void CheckUnitBuildingSettlement(Faction faction, Unit unit)
     {
-        if (unit.UnitStatus == UnitStatus.Building)
+        if (unit != null && unit.UnitStatus == UnitStatus.Building && unit.CurHex != null)
         {
             GenerateTown(faction, unit.CurHex);
             unit.UnitStatus = UnitStatus.None;
@@ -733,7 +765,8 @@ public class GameManager : MonoBehaviour
 
             if (unit.UnitStatus == UnitStatus.WorkInField ||
                 unit.UnitStatus == UnitStatus.WorkInTown ||
-                unit.UnitStatus == UnitStatus.Hidden)
+                unit.UnitStatus == UnitStatus.Hidden ||
+                unit.UnitStatus == UnitStatus.ToBoard)
                 continue;
 
             if (fallback == null)
@@ -787,10 +820,10 @@ public class GameManager : MonoBehaviour
 
         foreach (Unit unit in hex.UnitsInHex)
         {
-            if (unit.UnitType == UnitType.Naval && unit.Faction == faction)
+            if (unit != null && unit.UnitType == UnitType.Naval && unit.Faction == faction)
             {
                 NavalUnit ship = (NavalUnit)unit;
-                if (ship.Passengers.Count < ship.CargoHoldNum)
+                if ((ship.Passengers.Count + ship.CargoList.Count) < ship.CargoHoldNum)
                     return ship;
             }
         }
@@ -820,7 +853,20 @@ public class GameManager : MonoBehaviour
     public void StartNewTurn()
     {
         playerTurn = true;
-        SelectPlayerFirstUnit();
+
+        if (recentlyReturnedShip != null && recentlyReturnedShip.CurHex != null &&
+            recentlyReturnedShip.UnitStatus != UnitStatus.Hidden)
+        {
+            SelectPlayerUnit(recentlyReturnedShip);
+            CameraController.instance.MoveCamera(recentlyReturnedShip.CurPos);
+            recentlyReturnedShip = null;
+        }
+        else
+        {
+            recentlyReturnedShip = null;
+            SelectPlayerFirstUnit();
+        }
+
         AccumulateStockAllTowns();
 
         EuropeManager.instance.RandomImmigrantsToNewWorld();
@@ -839,12 +885,12 @@ public class GameManager : MonoBehaviour
 
     public void HideOtherLandUnits(Unit thisUnit)
     {
-        if (thisUnit.CurHex == null)
+        if (thisUnit == null || thisUnit.CurHex == null)
             return;
 
         foreach (Unit other in thisUnit.CurHex.UnitsInHex)
         {
-            if (other.UnitType == UnitType.Land && other.Faction == playerFaction)
+            if (other != null && other.UnitType == UnitType.Land && other.Faction == playerFaction)
             {
                 if (other != thisUnit)
                     other.gameObject.SetActive(false);
@@ -854,14 +900,14 @@ public class GameManager : MonoBehaviour
 
     public void ShowOtherLandUnits(Unit thisUnit)
     {
-        if (thisUnit.CurHex == null)
+        if (thisUnit == null || thisUnit.CurHex == null)
             return;
 
         foreach (Unit other in thisUnit.CurHex.UnitsInHex)
         {
-            if (other.UnitType == UnitType.Land && other.Faction == playerFaction)
+            if (other != null && other.UnitType == UnitType.Land && other.Faction == playerFaction)
             {
-                if (other != thisUnit && (other.UnitStatus != UnitStatus.WorkInField && other.UnitStatus != UnitStatus.OnBoard))
+                if (other != thisUnit && (other.UnitStatus != UnitStatus.WorkInField && other.UnitStatus != UnitStatus.WorkInTown && other.UnitStatus != UnitStatus.OnBoard && other.UnitStatus != UnitStatus.Hidden))
                 {
                     other.gameObject.SetActive(true);
                     return;
@@ -880,7 +926,7 @@ public class GameManager : MonoBehaviour
         //Debug.Log("Checking Ship");
         foreach (Unit unit in playerFaction.Units)
         {
-            if (unit.UnitType == UnitType.Naval && unit.CurHex != null)
+            if (unit != null && unit.UnitType == UnitType.Naval && unit.CurHex != null && unit.UnitStatus != UnitStatus.Hidden)
             {
                 if (unit.CurHex.X == WIDTH - 1)
                 {
@@ -889,43 +935,124 @@ public class GameManager : MonoBehaviour
 
                     //Debug.Log("Go to Europe?");
                     EuropeManager.instance.QuestionGoToEurope(ship);
+                    return;
                 }
             }
         }
     }
 
+    private int GetPreferredReturnRow(NavalUnit ship)
+    {
+        if (ship != null && ship.LastReturnY >= 0 && ship.LastReturnY < HEIGHT)
+            return ship.LastReturnY;
+
+        if (playerFaction != null && playerFaction.Towns != null)
+        {
+            foreach (Town town in playerFaction.Towns)
+            {
+                if (town != null && town.CurHex != null)
+                    return town.CurHex.Y;
+            }
+        }
+
+        if (playerFaction != null && playerFaction.Units != null)
+        {
+            foreach (Unit u in playerFaction.Units)
+            {
+                if (u != null && u != ship && u.CurHex != null && u.UnitStatus != UnitStatus.Hidden)
+                    return u.CurHex.Y;
+            }
+        }
+
+        return HEIGHT / 2;
+    }
+
+    private Hex FindOceanReturnHex(int preferredY)
+    {
+        int clampedY = Mathf.Clamp(preferredY, 0, HEIGHT - 1);
+        int[] candidateXs = { WIDTH - 2, WIDTH - 1 };
+
+        for (int offset = 0; offset < HEIGHT; offset++)
+        {
+            int[] ys = offset == 0 ? new[] { clampedY } : new[] { clampedY + offset, clampedY - offset };
+            foreach (int y in ys)
+            {
+                if (y < 0 || y >= HEIGHT)
+                    continue;
+
+                foreach (int x in candidateXs)
+                {
+                    Hex candidate = allHexes[x, y];
+                    if (candidate != null && candidate.HexType == HexType.Ocean)
+                        return candidate;
+                }
+            }
+        }
+
+        return allHexes[WIDTH - 2, clampedY];
+    }
+
     private void MoveEuropeanShip(NavalUnit ship)
     {
-        int x = WIDTH - 2; //near right edge of a map
-        int y = Random.Range(0, HEIGHT);
-        Hex hex = allHexes[x, y];
+        if (ship == null)
+            return;
 
-        Debug.Log($"Position: {hex.Pos}");
+        int preferredY = GetPreferredReturnRow(ship);
+        Hex hex = FindOceanReturnHex(preferredY);
 
+        Debug.Log($"Return Ship Position: {hex.X},{hex.Y} ({hex.Pos})");
+
+        if (ship.CurHex != null && ship.CurHex != hex)
+            ship.CurHex.UnitsInHex.Remove(ship);
+
+        ship.UnitStatus = UnitStatus.None;
+        ship.MovePoint = ship.MovePointMax;
         ship.SetupPosition(hex);
+        ship.gameObject.transform.position = hex.Pos;
+        ship.CurPos = hex.Pos;
         ship.gameObject.SetActive(true);
-        ship.gameObject.transform.position = ship.CurPos;
+        ship.Visible = true;
+        ship.ShowHideSprite(true);
+
+        // Sync every onboard passenger to the ship's arrival hex and transform
+        foreach (LandUnit passenger in ship.Passengers)
+        {
+            if (passenger == null)
+                continue;
+
+            if (passenger.CurHex != null && passenger.CurHex != hex)
+                passenger.CurHex.UnitsInHex.Remove(passenger);
+
+            if (ship.PassengerParent != null)
+            {
+                passenger.transform.SetParent(ship.PassengerParent.transform, false);
+                passenger.transform.localPosition = Vector3.zero;
+            }
+
+            passenger.transform.position = hex.Pos;
+            passenger.SetupPosition(hex);
+            passenger.UnitStatus = UnitStatus.OnBoard;
+            passenger.TransportShip = ship;
+            passenger.MovePoint = passenger.MovePointMax;
+            passenger.ChangeStatusIcon();
+            passenger.gameObject.SetActive(false);
+        }
 
         ClearDarkFogAroundUnit(ship);
+        recentlyReturnedShip = ship;
         SelectPlayerUnit(ship);
         CameraController.instance.MoveCamera(ship.CurPos);
-        ship.Visible = true;
     }
 
     public void CheckToGenerateShipFromEurope(NavalUnit ship)
     {
-        int y = Random.Range(0, HEIGHT);
+        if (ship == null)
+            return;
 
         if (!playerFaction.Units.Contains(ship))
-        {
-            Debug.Log("New Ship");
-            GenerateEuropeanShip(playerFaction, y);
-        }
-        else
-        {
-            Debug.Log("Old Ship");
-            MoveEuropeanShip(ship);
-        }
+            playerFaction.Units.Add(ship);
+
+        MoveEuropeanShip(ship);
     }
 
     private IEnumerator ShowCasualtyReportWait(float seconds)
@@ -1103,18 +1230,19 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    //Ship bought from Europe in Map01 as hidden ship at x, y (0, 0)
+    //Ship bought from Europe (off-map until it sails to the New World)
     public NavalUnit GenerateHiddenShip(int id)
     {
-        Hex hex = allHexes[0, 0];
-
-        GameObject obj = Instantiate(navalUnitPrefab, hex.Pos, Quaternion.identity, playerFaction.UnitParent);
+        GameObject obj = Instantiate(navalUnitPrefab, Vector3.zero, Quaternion.identity, playerFaction.UnitParent);
         NavalUnit ship = obj.GetComponent<NavalUnit>();
 
         ship.UnitInit(this, playerFaction, navalUnitData[id]);
-        ship.SetupPosition(hex);
-        playerFaction.Units.Add(ship);
+        ship.CurHex = null;
+        ship.CurPos = Vector2.zero;
         ship.UnitStatus = UnitStatus.Hidden;
+        obj.SetActive(false);
+
+        playerFaction.Units.Add(ship);
 
         return ship;
     }
@@ -1140,18 +1268,19 @@ public class GameManager : MonoBehaviour
             return true;
     }
 
-    //Land Unit bought from Europe in Map01 as hidden land unit at x, y (0, 0)
+    //Land Unit bought/recruited in Europe (off-map until shipped to the New World)
     public LandUnit GenerateHiddenLandUnit(int id)
     {
-        Hex hex = allHexes[0, 0];
-
-        GameObject obj = Instantiate(landUnitPrefab, hex.Pos, Quaternion.identity, playerFaction.UnitParent);
+        GameObject obj = Instantiate(landUnitPrefab, Vector3.zero, Quaternion.identity, playerFaction.UnitParent);
         LandUnit unit = obj.GetComponent<LandUnit>();
 
         unit.UnitInit(this, UIManager.instance, playerFaction, landUnitData[id]);
-        unit.SetupPosition(hex);
-        playerFaction.Units.Add(unit);
+        unit.CurHex = null;
+        unit.CurPos = Vector2.zero;
         unit.UnitStatus = UnitStatus.Hidden;
+        obj.SetActive(false);
+
+        playerFaction.Units.Add(unit);
 
         return unit;
     }
@@ -1185,16 +1314,23 @@ public class GameManager : MonoBehaviour
 
     public void CheckPassengerArriving(NavalUnit ship, Hex hex, Faction faction)
     {
+        if (ship == null || hex == null || faction == null)
+            return;
+
         foreach (LandUnit unit in ship.Passengers)
         {
+            if (unit == null)
+                continue;
+
+            if (unit.CurHex != null && unit.CurHex != hex)
+                unit.CurHex.UnitsInHex.Remove(unit);
+
             //ArriveAtPort
             unit.UnitStatus = UnitStatus.None;
             unit.ChangeStatusIcon();
-            unit.transform.parent = faction.UnitParent.transform;
-            unit.SetupPosition(hex);
+            unit.transform.SetParent(faction.UnitParent.transform, false);
             unit.transform.position = hex.Pos;
-            if (!hex.UnitsInHex.Contains(unit))
-                hex.UnitsInHex.Add(unit);
+            unit.SetupPosition(hex);
             unit.TransportShip = null;
         }
         ship.Passengers.Clear();

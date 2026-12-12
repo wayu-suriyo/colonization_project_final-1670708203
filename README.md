@@ -1,10 +1,8 @@
 # TERRA INCOGNITA — Final Project (Colonization Strategy Game)
 
-โปรเจกต์ Final เกมวางแผนยุคอาณานิคม **TERRA INCOGNITA** พัฒนาบน Unity `6000.5.9f1` จากฐานล่าสุด (`bu_colonization_demo`) พร้อมนำเข้า **Custom Assets ครบทุกหมวด (12/12 คะแนน)** และ **พัฒนาระบบ Production & Gameplay เพิ่มเติม (3/3 คะแนน)**
+โปรเจกต์ Final เกมวางแผนยุคอาณานิคม **TERRA INCOGNITA** พัฒนาบน Unity `6000.5.9f1` จากฐานล่าสุด (`bu_colonization_demo`) พร้อมนำเข้า **Custom Assets ครบทุกหมวด** และ **พัฒนาระบบ Production & Gameplay เพิ่มเติม**
 
 > **Unity Version:** `6000.5.9f1`  
-> **Scenes:** `MainMenu` -> `SelectNation` -> `Map01` (ตั้งค่าใน Build Settings ตามลำดับแล้ว)  
-> **Backup Branch:** `midterm-draft-backup` (เก็บร่าง Midterm เดิมไว้แยกต่างหาก)
 
 ---
 
@@ -24,7 +22,7 @@
 5. **Background & UI Panels / Dialogs** (`UI/TownPanel/`, `UI/EuropeHarbor/`, `UI/Dialogs/`, `UI/SplashScreens/`)
    - พื้นหลังหน้า `TownPanel`, `EuropePanel`, กล่อง Dialog (`King`, `Native`, `Colony`), ปุ่ม HUD และ **7 Event Splash Screens**
 6. **Building ทั้ง 16 ใน TownPanel** (`Buildings/`, `Assets/Scripts/BuildingSO/`)
-   - ไอคอนสิ่งปลูกสร้างครบ **16 แบบ** จัดเรียงบนตาราง 4x4 ใน `TownPanel` พร้อมกรอบ Hex สีทอง (`hex_gold_border.png`) ล็อกตำแหน่งบน 7-Hex Compass
+   - ไอคอนสิ่งปลูกสร้างครบ **16 แบบ** จัดเรียงบนตาราง 4x4 ใน `TownPanel` พร้อมกรอบ Hex สีทองล็อกตำแหน่งบน 7-Hex Compass
 
 ---
 
@@ -62,17 +60,3 @@
 - **Europe Harbor:** ปุ่ม **Recruit (400G)** จ้างผู้อพยพมาที่ท่าเรือ, **Purchase Ship** ซื้อเรือ 6 แบบ, **Train Specialist** ฝึกยูนิตเฉพาะทางครบทั้ง 22 สาย
 - **Map HUD & King's Quest:** แถบ HUD ด้านบนแสดงธงชาติ, ชื่อชาติ, ปี, เทิร์น, Gold และเป้าหมาย **King's Quest** (ส่งออก `Sugar >= 10`, `Tobacco >= 10`, `Cotton >= 10` รับรางวัล **+500G**)
 - **7 Event Splash Screens:** `First Colony Founded`, `First Trade Completed`, `First Native Contact`, `War Declaration`, `King's Quest Completed`, `Victory`, `Defeat`
-
----
-
-## 3. วิธีเล่น & ปุ่มลัด (Controls / 5-Minute Gameplay Checklist)
-
-- **เมาส์ซ้ายบนแผนที่ / เมือง:** เลือกยูนิต, เข้า `TownPanel`, เลือกคิวสร้าง Building, ลาก/วางคนงานลงช่อง Hex หรือช่อง Building, ลากสินค้าขึ้น/ลงเรือใน Port & Europe Harbor
-- **เมาส์ขวาบนแผนที่:** เดินยูนิตไปยัง Hex ข้างเคียง / โจมตี / ขึ้นเรือ / ลงเรือ / ก่อตั้งเมือง
-- **ปุ่มลัดด้านล่างแผนที่ (`MapHUDController`):**
-  - `Tab` — สลับเลือกยูนิตถัดไป (`Next Unit`)
-  - `P` — ถางป่า (`Clear Forest` สำหรับ Pioneer)
-  - `B` — สร้างเมือง (`Build Town` เมื่ออยู่บนพื้นดินที่สร้างได้)
-  - `Enter` — เปิดหน้าต่างเมืองที่ยืนอยู่ (`Open Town`)
-  - `E` — เปิดหน้าต่างท่าเรือยุโรป (`Europe Harbor`)
-  - `Backspace` — จบเทิร์น (`End Turn`)

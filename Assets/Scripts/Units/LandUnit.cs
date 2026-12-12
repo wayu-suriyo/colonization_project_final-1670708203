@@ -131,14 +131,19 @@ public class LandUnit : Unit
     private void MakeLandFall()
     {
         unitStatus = UnitStatus.None;
-        gameObject.transform.parent = faction.UnitParent.transform;
-        transportShip.Passengers.Remove(this);
-        transportShip = null;
+        if (faction != null && faction.UnitParent != null)
+            gameObject.transform.SetParent(faction.UnitParent.transform, true);
+
+        if (transportShip != null)
+        {
+            transportShip.Passengers.Remove(this);
+            transportShip = null;
+        }
     }
 
     public void ClearingLand()
     {
-        if (unitStatus == UnitStatus.Clearing)
+        if (unitStatus == UnitStatus.Clearing || curHex == null)
             return;
 
         if (landUnitType != LandUnitType.HardyPioneers)
@@ -167,7 +172,7 @@ public class LandUnit : Unit
 
     public void BuildSettlement()
     {
-        if (unitStatus == UnitStatus.Building || curHex.HasTown)
+        if (unitStatus == UnitStatus.Building || curHex == null || curHex.HasTown)
             return;
 
         if (landUnitType != LandUnitType.HardyPioneers)
@@ -263,12 +268,30 @@ public class LandUnit : Unit
         if (transportShip != null && transportShip != ship)
             transportShip.Passengers.Remove(this);
 
+        if (curHex != null && curHex != ship.CurHex)
+            curHex.UnitsInHex.Remove(this);
+
         if (!ship.Passengers.Contains(this))
             ship.Passengers.Add(this);
 
         transportShip = ship;
-        gameObject.transform.parent = ship.PassengerParent.transform;
+        if (ship.PassengerParent != null)
+        {
+            transform.SetParent(ship.PassengerParent.transform, false);
+            transform.localPosition = Vector3.zero;
+        }
+
+        curHex = ship.CurHex;
+        if (ship.CurHex != null)
+        {
+            CurPos = ship.CurHex.Pos;
+            transform.position = ship.CurHex.Pos;
+            if (!ship.CurHex.UnitsInHex.Contains(this))
+                ship.CurHex.UnitsInHex.Add(this);
+        }
+
         unitStatus = UnitStatus.OnBoard;
+        ChangeStatusIcon();
     }
 
     public override void StayOnHex(Hex hex)

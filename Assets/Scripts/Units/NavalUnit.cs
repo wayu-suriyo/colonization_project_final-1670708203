@@ -36,6 +36,9 @@ public class NavalUnit : Unit
     private List<Cargo> cargoList = new List<Cargo>();
     public List<Cargo> CargoList { get { return cargoList; } set { cargoList = value; } }
 
+    private int lastReturnY = -1;
+    public int LastReturnY { get { return lastReturnY; } set { lastReturnY = value; } }
+
     public void UnitInit(GameManager gameMgr, Faction fact, NavalUnitData data)
     {
         base.gameMgr = gameMgr;
@@ -88,12 +91,17 @@ public class NavalUnit : Unit
                 continue;
 
             //Remove passenger from old ocean hex
-            if (passenger.CurHex != null)
+            if (passenger.CurHex != null && passenger.CurHex != hex)
                 passenger.CurHex.UnitsInHex.Remove(passenger);
             //Add passenger to new ocean hex
             if (!hex.UnitsInHex.Contains(passenger))
                 hex.UnitsInHex.Add(passenger);
 
+            if (passengerParent != null && passenger.transform.parent != passengerParent.transform)
+                passenger.transform.SetParent(passengerParent.transform, false);
+
+            passenger.transform.localPosition = Vector3.zero;
+            passenger.transform.position = hex.Pos;
             passenger.CurHex = hex;
             passenger.CurPos = hex.Pos;
         }

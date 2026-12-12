@@ -844,9 +844,13 @@ public class UIManager : MonoBehaviour
 
     public void CheckShipArriveWithPassenger(Hex hex)
     {
-        foreach (Unit unit in hex.UnitsInHex)
+        if (hex == null || hex.UnitsInHex == null)
+            return;
+
+        var unitsSnapshot = new List<Unit>(hex.UnitsInHex);
+        foreach (Unit unit in unitsSnapshot)
         {
-            if (unit.UnitType == UnitType.Naval)
+            if (unit != null && unit.UnitType == UnitType.Naval)
             {
                 NavalUnit ship = (NavalUnit)unit;
                 GameManager.instance.CheckPassengerArriving(ship, hex, ship.Faction);
