@@ -226,6 +226,35 @@ public class LandUnit : Unit
         }
     }
 
+    public override bool TryMoveInstantToHex(Hex targetHex)
+    {
+        if (targetHex == null || isMoving)
+            return false;
+
+        if (unitStatus == UnitStatus.Clearing || unitStatus == UnitStatus.Building ||
+            unitStatus == UnitStatus.WorkInField || unitStatus == UnitStatus.WorkInTown)
+        {
+            return false;
+        }
+
+        if (targetHex.HexType != HexType.Ocean)
+        {
+            if (!base.TryMoveInstantToHex(targetHex))
+                return false;
+
+            if (unitStatus == UnitStatus.OnBoard)
+                MakeLandFall();
+
+            return true;
+        }
+        else if (gameMgr.CheckIfHexHasOurShipToBoard(targetHex, faction) != null)
+        {
+            return base.TryMoveInstantToHex(targetHex);
+        }
+
+        return false;
+    }
+
     public void BoardingShip(NavalUnit ship)
     {
         if (ship == null)
@@ -246,7 +275,7 @@ public class LandUnit : Unit
     {
         base.StayOnHex(hex);
 
-        if (destinationHex != null)
+        if (destinationHex != null && !suppressAutoChain)
             CheckMoveToDestination();
 
         gameMgr.CheckUnmetFaction(this);

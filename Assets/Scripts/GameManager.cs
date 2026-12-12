@@ -140,6 +140,8 @@ public class GameManager : MonoBehaviour
     private bool firstColonyFounded = false;
     public bool FirstColonyFounded { get { return firstColonyFounded; } }
 
+    private bool pendingFirstColonyEvent = false;
+
     private bool firstTradeCompleted = false;
     public bool FirstTradeCompleted { get { return firstTradeCompleted; } }
 
@@ -600,7 +602,9 @@ public class GameManager : MonoBehaviour
             if (!firstColonyFounded)
             {
                 firstColonyFounded = true;
-                if (DialogManager.instance != null)
+                if (!playerTurn)
+                    pendingFirstColonyEvent = true;
+                else if (DialogManager.instance != null)
                     DialogManager.instance.ToggleFirstColonyEvent(true);
             }
         }
@@ -682,8 +686,14 @@ public class GameManager : MonoBehaviour
 
     public void ResetAllUnits(Faction faction)
     {
+        if (faction == null || faction.Units == null)
+            return;
+
         foreach (Unit unit in faction.Units)
         {
+            if (unit == null)
+                continue;
+
             CheckUnitClearingLand(faction, unit);
             CheckUnitBuildingSettlement(faction, unit);
             unit.MovePoint = unit.MovePointMax;
@@ -710,11 +720,44 @@ public class GameManager : MonoBehaviour
 
     public void SelectPlayerFirstUnit()
     {
-        if (playerFaction.Units.Count > 0)
+        if (playerFaction == null || playerFaction.Units == null || playerFaction.Units.Count == 0)
+            return;
+
+        Unit chosen = null;
+        Unit fallback = null;
+
+        foreach (Unit unit in playerFaction.Units)
         {
-            Unit firstUnit = playerFaction.Units[0];
-            SelectPlayerUnit(firstUnit);
-            CameraController.instance.MoveCamera(firstUnit.CurPos);
+            if (unit == null || unit.CurHex == null)
+                continue;
+
+            if (unit.UnitStatus == UnitStatus.WorkInField ||
+                unit.UnitStatus == UnitStatus.WorkInTown ||
+                unit.UnitStatus == UnitStatus.Hidden)
+                continue;
+
+            if (fallback == null)
+                fallback = unit;
+
+            if (unit.UnitStatus != UnitStatus.OnBoard)
+            {
+                chosen = unit;
+                break;
+            }
+        }
+
+        if (chosen == null)
+            chosen = fallback;
+
+        if (chosen != null)
+        {
+            SelectPlayerUnit(chosen);
+            CameraController.instance.MoveCamera(chosen.CurPos);
+        }
+        else if (curUnit != null)
+        {
+            ClearToggleBorder(curUnit);
+            curUnit = null;
         }
     }
 
@@ -785,6 +828,13 @@ public class GameManager : MonoBehaviour
         EuropeManager.instance.ConsumeEUStock();
 
         DialogManager.instance.ToggleAiMoveDialog(false);
+
+        if (pendingFirstColonyEvent)
+        {
+            pendingFirstColonyEvent = false;
+            if (DialogManager.instance != null)
+                DialogManager.instance.ToggleFirstColonyEvent(true);
+        }
     }
 
     public void HideOtherLandUnits(Unit thisUnit)
@@ -886,7 +936,7 @@ public class GameManager : MonoBehaviour
         DialogManager.instance.ToggleCombatPanel(true);
     }
 
-    private void CalculateCombatLogic(Unit ourUnit, Unit enemyUnit)
+    private void CalculateCombatLogic(Unit ourUnit, Unit enemyUnit, out Unit combatWinner, out Unit combatLoser)
     {
         int ourStr = ourUnit.Strength;
         int enemyStr = enemyUnit.Strength;
@@ -901,13 +951,13 @@ public class GameManager : MonoBehaviour
 
         if (ourStr > enemyStr)
         {
-            winner = ourUnit;
-            loser = enemyUnit;
+            combatWinner = ourUnit;
+            combatLoser = enemyUnit;
         }
         else if (ourStr < enemyStr)
         {
-            winner = enemyUnit;
-            loser = ourUnit;
+            combatWinner = enemyUnit;
+            combatLoser = ourUnit;
         }
         else//draw
         {
@@ -915,19 +965,22 @@ public class GameManager : MonoBehaviour
 
             if (n == 0)
             {
-                winner = ourUnit;
-                loser = enemyUnit;
+                combatWinner = ourUnit;
+                combatLoser = enemyUnit;
             }
             else
             {
-                winner = enemyUnit;
-                loser = ourUnit;
+                combatWinner = enemyUnit;
+                combatLoser = ourUnit;
             }
         }
     }
 
     public void SetupDeadUnit(Unit deadUnit)
     {
+        if (deadUnit == null)
+            return;
+
         Faction faction = deadUnit.Faction;
         Hex hex = deadUnit.CurHex;
 
@@ -937,44 +990,55 @@ public class GameManager : MonoBehaviour
 
             foreach (LandUnit passenger in ship.Passengers)
             {
-                if (hex.UnitsInHex.Contains(passenger))
+                if (passenger == null)
+                    continue;
+
+                if (hex != null && hex.UnitsInHex.Contains(passenger))
                     hex.UnitsInHex.Remove(passenger);
 
-                faction.Units.Remove(passenger);
-                Destroy(passenger.gameObject);
+                if (faction != null)
+                    faction.Units.Remove(passenger);
+
+                if (passenger.gameObject != null)
+                    Destroy(passenger.gameObject);
             }
         }
 
-        if (hex.UnitsInHex.Contains(deadUnit))
+        if (hex != null && hex.UnitsInHex.Contains(deadUnit))
             hex.UnitsInHex.Remove(deadUnit);
 
-        faction.Units.Remove(deadUnit);
+        if (faction != null)
+            faction.Units.Remove(deadUnit);
 
         if (deadUnit.gameObject != null)
             Destroy(deadUnit.gameObject);
     }
 
-    private void ShowMilitaryResultDialog(Unit winner, Unit loser)
+    private void ShowMilitaryResultDialog(Unit combatWinner, Unit combatLoser)
     {
+        if (combatWinner == null || combatLoser == null)
+            return;
+
         Unit playerUnit = null;
 
-        if (winner.Faction == playerFaction)
-            playerUnit = winner;
-        else if (loser.Faction == playerFaction)
-            playerUnit = loser;
+        if (combatWinner.Faction == playerFaction)
+            playerUnit = combatWinner;
+        else if (combatLoser.Faction == playerFaction)
+            playerUnit = combatLoser;
 
         if (playerUnit != null)
         {
             if (playerUnit.UnitType == UnitType.Naval)
-                DialogManager.instance.ShowNavalCombatResult(winner, loser);
+                DialogManager.instance.ShowNavalCombatResult(combatWinner, combatLoser);
             else
-                DialogManager.instance.ShowArmyCombatResult(winner, loser);
+                DialogManager.instance.ShowArmyCombatResult(combatWinner, combatLoser);
         }
-        else if (winner.Faction.MetByPlayer || loser.Faction.MetByPlayer)
-            DialogManager.instance.ShowScoutCombatResult(winner, loser);
+        else if ((combatWinner.Faction != null && combatWinner.Faction.MetByPlayer) ||
+                 (combatLoser.Faction != null && combatLoser.Faction.MetByPlayer))
+            DialogManager.instance.ShowScoutCombatResult(combatWinner, combatLoser);
     }
 
-    private IEnumerator ShowUnitDies(float seconds, Unit winner, Unit loser)
+    private IEnumerator ShowUnitDies(float seconds, Unit combatWinner, Unit combatLoser)
     {
         yield return new WaitForSeconds(seconds);
         Debug.Log("Hide Combat Dialog");
@@ -983,20 +1047,34 @@ public class GameManager : MonoBehaviour
         //loser dies animation
         Debug.Log("Animation");
 
-        SetupDeadUnit(loser);
-        ShowMilitaryResultDialog(winner, loser);
+        SetupDeadUnit(combatLoser);
+        ShowMilitaryResultDialog(combatWinner, combatLoser);
     }
 
     public void StartCombat(Unit attacker, Unit defender)
     {
+        if (attacker == null || defender == null)
+            return;
+
+        bool involvesPlayer = attacker.Faction == playerFaction || defender.Faction == playerFaction;
+        bool eitherVisible = attacker.Visible || defender.Visible ||
+            (attacker.CurHex != null && attacker.CurHex.Visible) ||
+            (defender.CurHex != null && defender.CurHex.Visible);
+
+        CalculateCombatLogic(attacker, defender, out Unit combatWinner, out Unit combatLoser);
+
+        if (!involvesPlayer && !eitherVisible)
+        {
+            SetupDeadUnit(combatLoser);
+            return;
+        }
+
         DialogManager.instance.CombatAnalysisInit(attacker, defender);
 
-        if (attacker.Faction == playerFaction || defender.Faction == playerFaction)
+        if (involvesPlayer)
             StartCoroutine(ShowCasualtyReportWait(0.5f));
 
-        CalculateCombatLogic(attacker, defender);
-
-        StartCoroutine(ShowUnitDies(4f, winner, loser));
+        StartCoroutine(ShowUnitDies(4f, combatWinner, combatLoser));
     }
 
     public void ShowFirstKingDialogText()
@@ -1319,7 +1397,6 @@ public class GameManager : MonoBehaviour
         LandUnit unit = obj.GetComponent<LandUnit>();
         unit.UnitInit(this, UIManager.instance, town.Faction, landUnitData[0]);
         unit.SetupPosition(town.CurHex);
-        town.CurHex.UnitsInHex.Add(unit);
         town.Faction.Units.Add(unit);
         if (curUnit != null && curUnit.CurHex == town.CurHex)
             obj.SetActive(false);

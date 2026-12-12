@@ -267,6 +267,12 @@ public class DialogManager : MonoBehaviour
 
     public void ToggleFirstColonyEvent(bool flag)
     {
+        if (flag)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+
         if (eventPanels != null && eventPanels.Length > 2 && eventPanels[2] != null)
             eventPanels[2].SetActive(flag);
     }

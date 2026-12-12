@@ -66,16 +66,33 @@ public class NavalUnit : Unit
         base.PrepareMoveToHex(targetHex);
     }
 
+    public override bool TryMoveInstantToHex(Hex targetHex)
+    {
+        if (targetHex == null)
+            return false;
+
+        bool isFriendlyTown = targetHex.HasTown && targetHex.Town != null && targetHex.Town.Faction == faction;
+        if (targetHex.HexType != HexType.Ocean && !isFriendlyTown)
+            return false;
+
+        return base.TryMoveInstantToHex(targetHex);
+    }
+
     public override void StayOnHex(Hex hex)
     {
         base.StayOnHex(hex);
 
         foreach (LandUnit passenger in passengers)
         {
+            if (passenger == null)
+                continue;
+
             //Remove passenger from old ocean hex
-            passenger.CurHex.UnitsInHex.Remove(passenger);
+            if (passenger.CurHex != null)
+                passenger.CurHex.UnitsInHex.Remove(passenger);
             //Add passenger to new ocean hex
-            hex.UnitsInHex.Add(passenger);
+            if (!hex.UnitsInHex.Contains(passenger))
+                hex.UnitsInHex.Add(passenger);
 
             passenger.CurHex = hex;
             passenger.CurPos = hex.Pos;
@@ -83,12 +100,13 @@ public class NavalUnit : Unit
 
         gameMgr.CheckUnmetFaction(this);
 
-        gameMgr.CheckShipToEurope();
-
         if (faction == gameMgr.PlayerFaction)
+        {
+            gameMgr.CheckShipToEurope();
             gameMgr.CheckIfFoundNewLand(hex);
+        }
 
-        if (destinationHex != null)
+        if (destinationHex != null && !suppressAutoChain)
             CheckMoveToDestination();
     }
 

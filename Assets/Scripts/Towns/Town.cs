@@ -411,6 +411,9 @@ public class Town : MonoBehaviour, IPointerClickHandler
 
     public void OnPointerClick(PointerEventData eventData)
     {
+        if (gameManager == null || !gameManager.PlayerTurn)
+            return;
+
         //Debug.Log("Mouse Click");
         if (eventData.button == PointerEventData.InputButton.Left)
         {
@@ -420,6 +423,9 @@ public class Town : MonoBehaviour, IPointerClickHandler
 
         if (eventData.button == PointerEventData.InputButton.Right)
         {
+            if (gameManager.CurUnit == null || gameManager.CurUnit.CurHex == null || curHex == null)
+                return;
+
             //Debug.Log($"To Move Hex:{curHex.X}, {curHex.Y}");
             if (gameManager.CheckIfHexIsAdjacent(gameManager.CurUnit.CurHex, curHex))
             {

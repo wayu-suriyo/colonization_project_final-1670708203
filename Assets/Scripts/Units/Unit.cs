@@ -112,6 +112,8 @@ public class Unit : MonoBehaviour, IPointerClickHandler
     [SerializeField]
     protected UIManager uiMgr;
 
+    protected bool suppressAutoChain = false;
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
@@ -238,6 +240,23 @@ public class Unit : MonoBehaviour, IPointerClickHandler
         gameMgr.ShowOtherLandUnits(this);
     }
 
+    public virtual bool TryMoveInstantToHex(Hex target)
+    {
+        if (isMoving || target == null || target.MoveCost > movePoint)
+            return false;
+
+        if (faction == gameMgr.PlayerFaction)
+            gameMgr.LeaveSeenFogAroundUnit(this);
+
+        movePoint -= target.MoveCost;
+        StayOnHex(target);
+
+        if (faction == gameMgr.PlayerFaction)
+            gameMgr.ClearDarkFogAroundEveryUnit(faction);
+
+        return true;
+    }
+
     public virtual void StayOnHex(Hex targetHex)
     {
         //Old Hex
@@ -246,6 +265,7 @@ public class Unit : MonoBehaviour, IPointerClickHandler
 
         isMoving = false;
         curHex = targetHex;
+        curPos = curHex.Pos;
         this.targetHex = null;
         transform.position = curHex.transform.position; //confirm position to match this hex
 
@@ -269,20 +289,47 @@ public class Unit : MonoBehaviour, IPointerClickHandler
 
     private void MoveToHex()
     {
+        if (targetHex == null)
+        {
+            isMoving = false;
+            return;
+        }
+
         ToggleBorder(false, Color.green);
         //Debug.Log($"CurPos-{curPos.x}:{curPos.y}");
         //Debug.Log(targetHex);
 
-        transform.position = Vector2.MoveTowards(curPos, targetHex.transform.position, 4 * Time.deltaTime);
+        transform.position = Vector2.MoveTowards(curPos, targetHex.Pos, 4 * Time.deltaTime);
         curPos = transform.position;
 
-        if (curPos == targetHex.Pos) //Reach Destination
+        if (Vector2.SqrMagnitude(curPos - targetHex.Pos) <= 0.0001f) //Reach Destination
         {
+            curPos = targetHex.Pos;
+            transform.position = targetHex.transform.position;
             movePoint -= targetHex.MoveCost;
             StayOnHex(targetHex);
 
             if (faction == gameMgr.PlayerFaction)
                 gameMgr.ClearDarkFogAroundEveryUnit(faction);
+        }
+    }
+
+    public void ForceFinishMove()
+    {
+        if (!isMoving)
+            return;
+
+        if (targetHex != null)
+        {
+            movePoint = Mathf.Max(0, movePoint - targetHex.MoveCost);
+            StayOnHex(targetHex);
+
+            if (faction == gameMgr.PlayerFaction)
+                gameMgr.ClearDarkFogAroundEveryUnit(faction);
+        }
+        else
+        {
+            isMoving = false;
         }
     }
 
@@ -292,7 +339,7 @@ public class Unit : MonoBehaviour, IPointerClickHandler
         //Debug.Log($"UnitMovementP-{movePoint}");
         //Debug.Log("Attack");
 
-        if (target.MoveCost > movePoint)
+        if (target == null || defender == null || target.MoveCost > movePoint)
             return;
 
         //isMoving = true;
@@ -343,6 +390,47 @@ public class Unit : MonoBehaviour, IPointerClickHandler
             return;
 
         PrepareMoveToHex(nextHex);
+    }
+
+    public void CheckMoveToDestinationInstant()
+    {
+        if (destinationHex == null)
+            return;
+
+        int maxSteps = 10;
+        suppressAutoChain = true;
+        try
+        {
+            for (int step = 0; step < maxSteps; step++)
+            {
+                if (destinationHex == null || curHex == null || movePoint <= 0 || curHex == destinationHex)
+                    break;
+
+                Hex nextHex = HexCalculator.FindNextHexToGo(this, curHex, destinationHex, gameMgr.AllHexes);
+                if (nextHex == null)
+                    break;
+
+                bool eitherVisible = (curHex != null && curHex.Visible) || nextHex.Visible;
+                if (gameObject.activeInHierarchy && eitherVisible)
+                {
+                    if (faction != gameMgr.PlayerFaction)
+                    {
+                        visible = true;
+                        ShowHideSprite(true);
+                    }
+                    suppressAutoChain = false;
+                    PrepareMoveToHex(nextHex);
+                    return;
+                }
+
+                if (!TryMoveInstantToHex(nextHex))
+                    break;
+            }
+        }
+        finally
+        {
+            suppressAutoChain = false;
+        }
     }
 
     public void SetUnitDestination(Hex hex)

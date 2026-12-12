@@ -34,10 +34,18 @@ public class AIManager : MonoBehaviour
 
     private void AutoMoveToHex(Unit unit)
     {
+        if (unit == null || unit.CurHex == null)
+            return;
+
         SyncUnitVisibility(unit);
 
         if (unit.DestinationHex != null)
-            unit.CheckMoveToDestination();
+        {
+            if (unit.gameObject.activeInHierarchy && unit.CurHex.Visible)
+                unit.CheckMoveToDestination();
+            else
+                unit.CheckMoveToDestinationInstant();
+        }
         else if (unit.Faction.AtPeaceWithPlayer == false)
         {
             Unit playerUnit = TryToFindPlayerUnit(unit);
@@ -53,62 +61,85 @@ public class AIManager : MonoBehaviour
 
     private IEnumerator EnemyUnitMoves()
     {
-        foreach (Faction faction in GameManager.instance.Factions)
+        try
         {
-            GameManager.instance.ResetAllUnits(faction);
-
-            if (faction == GameManager.instance.PlayerFaction)
-                continue;
-
-            for (int i = 0; i < faction.Units.Count; i++)
+            foreach (Faction faction in GameManager.instance.Factions)
             {
-                Unit unit = faction.Units[i];
-                if (unit == null)
+                if (faction == null)
                     continue;
 
-                SyncUnitVisibility(unit);
-                GameManager.instance.SelectAiUnit(unit);
+                GameManager.instance.ResetAllUnits(faction);
 
-                if (unit.Visible)
-                    CameraController.instance.MoveCamera(unit.CurPos);
-
-                if (unit.UnitStatus == UnitStatus.OnBoard)
+                if (faction == GameManager.instance.PlayerFaction)
                     continue;
-                //Debug.Log("Move");
-                AutoMoveToHex(unit);
 
-                yield return new WaitUntil(() => unit == null || !unit.IsMoving);
+                var unitsSnapshot = new System.Collections.Generic.List<Unit>(faction.Units);
+                for (int i = 0; i < unitsSnapshot.Count; i++)
+                {
+                    Unit unit = unitsSnapshot[i];
+                    if (unit == null || !faction.Units.Contains(unit))
+                        continue;
 
-                if (unit != null && unit.Visible)
-                    yield return new WaitForSeconds(0.1f);
+                    SyncUnitVisibility(unit);
+                    GameManager.instance.SelectAiUnit(unit);
+
+                    if (unit.Visible && unit.gameObject.activeInHierarchy)
+                        CameraController.instance.MoveCamera(unit.CurPos);
+
+                    if (unit.UnitStatus == UnitStatus.OnBoard)
+                        continue;
+
+                    AutoMoveToHex(unit);
+
+                    if (unit.IsMoving)
+                    {
+                        float elapsed = 0f;
+                        while (unit != null && unit.IsMoving && elapsed < 1.5f)
+                        {
+                            elapsed += Time.unscaledDeltaTime;
+                            yield return null;
+                        }
+                        if (unit != null && unit.IsMoving)
+                            unit.ForceFinishMove();
+                    }
+
+                    if (unit != null && unit.Visible && unit.gameObject.activeInHierarchy)
+                        yield return new WaitForSeconds(0.1f);
+                }
             }
         }
-
-        if (GameManager.instance.CurAiUnit != null)
+        finally
         {
-            GameManager.instance.ClearToggleBorder(GameManager.instance.CurAiUnit);
-            GameManager.instance.CurAiUnit = null;
+            if (GameManager.instance != null)
+            {
+                if (GameManager.instance.CurAiUnit != null)
+                {
+                    GameManager.instance.ClearToggleBorder(GameManager.instance.CurAiUnit);
+                    GameManager.instance.CurAiUnit = null;
+                }
+
+                GameManager.instance.GameTurn++;
+            }
+
+            //New Turn Dialog and Focus on Player's unit
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            if (GameManager.instance != null)
+                GameManager.instance.StartNewTurn();
         }
-
-        GameManager.instance.GameTurn++;
-        //New Turn Dialog and Focus on Player's unit
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-        //Debug.Log("Release Mouse");
-        //Debug.Log("New Turn");
-
-        GameManager.instance.StartNewTurn();
     }
 
     public void StartAITurn()
     {
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
         StartCoroutine(EnemyUnitMoves());
     }
 
     public void RandomMoveOneHex(Unit unit)
     {
+        if (unit == null || unit.CurHex == null)
+            return;
+
         Hex anyHex = null;
 
         int n = Random.Range(0, 6);
@@ -140,16 +171,24 @@ public class AIManager : MonoBehaviour
 
     private void AIUnitPrepareToMove(Unit unit, Hex targetHex)
     {
-        switch (unit.UnitType)
+        if (unit == null || targetHex == null)
+            return;
+
+        bool canAnimate = unit.gameObject.activeInHierarchy &&
+            ((unit.CurHex != null && unit.CurHex.Visible) || targetHex.Visible);
+
+        if (canAnimate)
         {
-            case UnitType.Land:
-                LandUnit landUnit = (LandUnit)unit;
-                landUnit.PrepareMoveToHex(targetHex);
-                break;
-            case UnitType.Naval:
-                NavalUnit navalUnit = (NavalUnit)unit;
-                navalUnit.PrepareMoveToHex(targetHex);
-                break;
+            if (!unit.Visible)
+            {
+                unit.Visible = true;
+                unit.ShowHideSprite(true);
+            }
+            unit.PrepareMoveToHex(targetHex);
+        }
+        else
+        {
+            unit.TryMoveInstantToHex(targetHex);
         }
     }
 
