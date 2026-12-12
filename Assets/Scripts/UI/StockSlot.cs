@@ -116,6 +116,12 @@ public class StockSlot : MonoBehaviour, IDropHandler
         {
             stockDrag = GenerateStockDrag(productId, this);
         }
+        else if (image != null)
+        {
+            stockDrag.transform.SetParent(transform);
+            stockDrag.transform.position = image.transform.position;
+            stockDrag.Image.raycastTarget = true;
+        }
     }
 
     public void UpdateStockText()
@@ -174,6 +180,12 @@ public class StockSlot : MonoBehaviour, IDropHandler
         if (stockDrag == null)
         {
             stockDrag = GenerateStockDrag(productId, this);
+        }
+        else if (image != null)
+        {
+            stockDrag.transform.SetParent(transform);
+            stockDrag.transform.position = image.transform.position;
+            stockDrag.Image.raycastTarget = true;
         }
     }
 }

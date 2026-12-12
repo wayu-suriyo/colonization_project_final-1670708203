@@ -18,16 +18,27 @@ public class ToNewWorldSlot : MonoBehaviour, IDropHandler
     public void OnDrop(PointerEventData eventData)
     {
         //Debug.Log("On Drop - Out Town");
+        if (eventData.pointerDrag == null)
+            return;
 
         GameObject unitObj = eventData.pointerDrag;
         ShipDrag shipDrag = unitObj.GetComponent<ShipDrag>();
-        if (shipDrag == null)
+        if (shipDrag != null)
+        {
+            shipDrag.MarkSentToNewWorld();
+            EUMgr.CheckIfPassengerInEuropeReadyToBoardShip(shipDrag.Ship);
+            EUMgr.AllowToGoToNewWorld(shipDrag.Ship); //go to New World
+
+            UIMgr.DestroyOldUnitDrag();
+            UIMgr.SetupUnitDragInEuropePort();
             return;
+        }
 
-        EUMgr.CheckIfPassengerInEuropeReadyToBoardShip(shipDrag.Ship);
-        EUMgr.AllowToGoToNewWorld(shipDrag.Ship); //go to New World
-
-        UIMgr.DestroyOldUnitDrag();
-        UIMgr.SetupUnitDragInEuropePort();
+        UnitDrag unitDrag = unitObj.GetComponent<UnitDrag>();
+        if (unitDrag != null && unitDrag.LandUnit != null)
+        {
+            unitDrag.LandUnit.UnitStatus = UnitStatus.ToBoard;
+            unitDrag.CheckStatusIcon();
+        }
     }
 }

@@ -47,13 +47,15 @@ public class UnitDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (landUnit == null || uiMgr == null)
+        if (landUnit == null || uiMgr == null || eventData.dragging)
             return;
 
         if (landUnit.UnitStatus == UnitStatus.None || landUnit.UnitStatus == UnitStatus.ToBoard
     || landUnit.UnitStatus == UnitStatus.Hidden)
         {
-            if (eventData.button == PointerEventData.InputButton.Right)
+            bool openOrder = eventData.button == PointerEventData.InputButton.Right ||
+                (uiMgr.InEurope && eventData.button == PointerEventData.InputButton.Left);
+            if (openOrder)
             {
                 uiMgr.CurLandUnit = landUnit;
                 uiMgr.CurUnitIcon = this;
@@ -74,8 +76,6 @@ public class UnitDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
     {
         if (uiMgr == null)
             uiMgr = UIManager.instance;
-        if (uiMgr != null && uiMgr.InEurope)
-            return;
 
         iconParent = transform.parent;
         transform.SetParent(transform.root);
@@ -88,18 +88,12 @@ public class UnitDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
 
     public void OnDrag(PointerEventData eventData)
     {
-        if (uiMgr != null && uiMgr.InEurope)
-            return;
-
         if (Mouse.current != null)
             transform.position = Mouse.current.position.value;
     }
 
     public void OnEndDrag(PointerEventData eventData)
     {
-        if (uiMgr != null && uiMgr.InEurope)
-            return;
-
         if (iconParent != null)
         {
             transform.SetParent(iconParent);

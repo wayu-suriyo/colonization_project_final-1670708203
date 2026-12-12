@@ -50,11 +50,11 @@ public class TerrainSlot : MonoBehaviour, IDropHandler
     [SerializeField]
     private UIManager uiMgr;
 
+    private GameManager GameMgr => gameMgr != null ? gameMgr : (gameMgr = GameManager.instance);
+    private UIManager UiMgr => uiMgr != null ? uiMgr : (uiMgr = UIManager.instance);
+
     void Awake()
     {
-        gameMgr = GameManager.instance;
-        uiMgr = UIManager.instance;
-
         if (yieldParent != null && yieldParent.TryGetComponent<Image>(out Image yImg))
             yImg.raycastTarget = false;
         if (laborParent != null && laborParent.TryGetComponent<Image>(out Image lImg))
@@ -66,7 +66,8 @@ public class TerrainSlot : MonoBehaviour, IDropHandler
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        
+        gameMgr = GameManager.instance;
+        uiMgr = UIManager.instance;
     }
 
     // Update is called once per frame
@@ -77,7 +78,7 @@ public class TerrainSlot : MonoBehaviour, IDropHandler
 
     public void OnDrop(PointerEventData eventData)
     {
-        if (centerHex || hex == null || hex.Labor != null)
+        if (centerHex || hex == null || hex.Labor != null || eventData == null)
             return;
 
         GameObject unitObj = eventData.pointerDrag;
@@ -85,7 +86,7 @@ public class TerrainSlot : MonoBehaviour, IDropHandler
             return;
         UnitDrag unitDrag = unitObj.GetComponent<UnitDrag>();
 
-        if (unitDrag == null)
+        if (unitDrag == null || unitDrag.LandUnit == null)
             return;
 
         unitDrag.QuitOldTerrainSlot(); //old slot remove this labor
@@ -108,48 +109,67 @@ public class TerrainSlot : MonoBehaviour, IDropHandler
         unitDrag.LandUnit.UnitStatus = UnitStatus.WorkInField;
         hex.Labor = unitDrag.LandUnit;
 
-        uiMgr.SelectProfession(this);
-        uiMgr.UpdateTownLedgerUI();
+        UiMgr.SelectProfession(this);
+        UiMgr.UpdateTownLedgerUI();
     }
 
     public void HexSlotInit(Hex hexData)
     {
-        forestImage.gameObject.SetActive(false);
-        townImage.gameObject.SetActive(false);
+        hex = hexData;
+        if (forestImage != null)
+            forestImage.gameObject.SetActive(false);
+        if (townImage != null)
+            townImage.gameObject.SetActive(false);
 
-        if (hexData != null)
+        if (hex != null)
         {
-            hex = hexData;
-            terrainImage.sprite = hex.TerrainSprite.sprite;
+            if (terrainImage != null)
+            {
+                terrainImage.sprite = hex.TerrainSprite.sprite;
+                terrainImage.gameObject.SetActive(true);
+            }
             SetupNormalYield();
 
-            if (hex.HasForest)
+            if (hex.HasForest && forestImage != null)
             {
                 forestImage.sprite = hex.ForestSprite.sprite;
                 forestImage.gameObject.SetActive(true);
             }
 
-            if (hex.HasTown)
+            if (hex.HasTown && townImage != null)
             {
                 townImage.sprite = hex.Town.TownSprite.sprite;
                 townImage.gameObject.SetActive(true);
             }
         }
+        else
+        {
+            if (terrainImage != null)
+            {
+                terrainImage.sprite = null;
+                terrainImage.gameObject.SetActive(false);
+            }
+            for (int i = 0; i < normalYield.Length; i++)
+                normalYield[i] = 0;
+            for (int i = 0; i < actualYield.Length; i++)
+                actualYield[i] = 0;
+            RemoveYieldIcons();
+        }
     }
 
     public GameObject GenerateYieldIcon(int i)
     {
-        GameObject yieldObj = Instantiate(uiMgr.YieldIconPrefab, yieldParent);
+        GameObject yieldObj = Instantiate(UiMgr.YieldIconPrefab, yieldParent);
         Image iconImg = yieldObj.GetComponent<Image>();
 
-        iconImg.sprite = gameMgr.ProductData[i].icons[0];
+        iconImg.sprite = GameMgr.ProductData[i].icons[0];
 
         if (i == 0)
         {
             if (hex.HexType == HexType.Ocean)
-                iconImg.sprite = gameMgr.ProductData[0].icons[1];
+                iconImg.sprite = GameMgr.ProductData[0].icons[1];
             else
-                iconImg.sprite = gameMgr.ProductData[0].icons[0];
+                iconImg.sprite = GameMgr.ProductData[0].icons[0];
         }
 
         iconImg.preserveAspect = true;
@@ -181,7 +201,7 @@ public class TerrainSlot : MonoBehaviour, IDropHandler
             GameObject iconobj = GenerateYieldIcon(id);
             yieldIconList.Add(iconobj);
         }
-        uiMgr.SetupParentSpacing(actualYield[id], yieldParent, 26, 80);
+        UiMgr.SetupParentSpacing(actualYield[id], yieldParent, 26, 80);
     }
 
     public void AdjustActualYield()
@@ -195,14 +215,14 @@ public class TerrainSlot : MonoBehaviour, IDropHandler
     private void Accumulate()
     {
         //accumulate actual yield to total production
-        gameMgr.CurTown.TotalYieldThisTurn[hex.YieldID] += actualYield[hex.YieldID];
+        GameMgr.CurTown.TotalYieldThisTurn[hex.YieldID] += actualYield[hex.YieldID];
     }
 
     public void ReduceTownYield()
     {
         if (hex.YieldID != -1)
         {
-            gameMgr.CurTown.TotalYieldThisTurn[hex.YieldID] -= actualYield[hex.YieldID];
+            GameMgr.CurTown.TotalYieldThisTurn[hex.YieldID] -= actualYield[hex.YieldID];
             actualYield[hex.YieldID] = 0;
         }
     }
@@ -217,8 +237,8 @@ public class TerrainSlot : MonoBehaviour, IDropHandler
         if (yieldText != null)
             yieldText.gameObject.SetActive(false);
 
-        if (hex != null && hex.YieldID == 0 && uiMgr != null)
-            uiMgr.UpdateTotalFoodIcons();
+        if (hex != null && hex.YieldID == 0 && UiMgr != null)
+            UiMgr.UpdateTotalFoodIcons();
     }
 
     private void SetupNormalYield()
@@ -241,7 +261,7 @@ public class TerrainSlot : MonoBehaviour, IDropHandler
             if (hex.HasTown)
                 normalYield[i] = Mathf.CeilToInt(normalYield[i] / 2f);
 
-            if (i == 0 && hex.HexType == HexType.Ocean && gameMgr != null && gameMgr.CurTown != null && gameMgr.CurTown.HasBuilding(BuildingType.Dock))
+            if (i == 0 && hex.HexType == HexType.Ocean && GameMgr != null && GameMgr.CurTown != null && GameMgr.CurTown.HasBuilding(BuildingType.Dock))
                 normalYield[i] += 2;
 
             if (normalYield[i] < 0)
@@ -262,7 +282,7 @@ public class TerrainSlot : MonoBehaviour, IDropHandler
             return;
 
         //Formula to Adjust NormalYield *
-        int result = gameMgr.GetIfProductIDDoubledFromExpert(hex);
+        int result = GameMgr.GetIfProductIDDoubledFromExpert(hex);
 
         if (result == id)
             actualYield[id] = normalYield[id] * 2;

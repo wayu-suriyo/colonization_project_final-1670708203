@@ -153,7 +153,9 @@ public class Hex : MonoBehaviour, IPointerClickHandler
         hexType = gameMgr.HexData[i].type;
         terrainSprites = gameMgr.HexData[i].terrainSprites;
         forestSprites = gameMgr.HexData[i].forestSprites;
-        resourceYield = gameMgr.HexData[i].resourceYield;
+        resourceYield = gameMgr.HexData[i].resourceYield != null
+            ? (int[])gameMgr.HexData[i].resourceYield.Clone()
+            : null;
         moveCost = gameMgr.HexData[i].moveCost;
 
         SetSortingOrder();
@@ -227,8 +229,14 @@ public class Hex : MonoBehaviour, IPointerClickHandler
 
     public void OnPointerClick(PointerEventData eventData)
     {
+        if (gameMgr == null || !gameMgr.PlayerTurn)
+            return;
+
         if (eventData.button == PointerEventData.InputButton.Right)
         {
+            if (gameMgr.CurUnit == null || gameMgr.CurUnit.CurHex == null)
+                return;
+
             //Debug.Log($"Right Click-Hex:{x}, {y}");
             if (gameMgr.CheckIfHexIsAdjacent(gameMgr.CurUnit.CurHex, this))
             {
@@ -252,7 +260,11 @@ public class Hex : MonoBehaviour, IPointerClickHandler
 
     public void ClearForest()
     {
+        if (!hasForest)
+            return;
+
         hasForest = false;
+        moveCost = Mathf.Max(1, moveCost - 1);
         forestSprite.gameObject.SetActive(false);
     }
 }

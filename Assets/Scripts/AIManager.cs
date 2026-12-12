@@ -22,9 +22,19 @@ public class AIManager : MonoBehaviour
         
     }
 
+    private void SyncUnitVisibility(Unit unit)
+    {
+        if (unit == null)
+            return;
+
+        bool isVisible = unit.CurHex != null && unit.CurHex.Visible;
+        unit.Visible = isVisible;
+        unit.ShowHideSprite(isVisible);
+    }
+
     private void AutoMoveToHex(Unit unit)
     {
-        unit.ShowHideSprite(true);
+        SyncUnitVisibility(unit);
 
         if (unit.DestinationHex != null)
             unit.CheckMoveToDestination();
@@ -52,19 +62,34 @@ public class AIManager : MonoBehaviour
 
             for (int i = 0; i < faction.Units.Count; i++)
             {
-                GameManager.instance.SelectAiUnit(faction.Units[i]);
+                Unit unit = faction.Units[i];
+                if (unit == null)
+                    continue;
 
-                if (faction.Units[i].Visible)
-                    CameraController.instance.MoveCamera(faction.Units[i].CurPos);
+                SyncUnitVisibility(unit);
+                GameManager.instance.SelectAiUnit(unit);
 
-                if (faction.Units[i].UnitStatus == UnitStatus.OnBoard)
+                if (unit.Visible)
+                    CameraController.instance.MoveCamera(unit.CurPos);
+
+                if (unit.UnitStatus == UnitStatus.OnBoard)
                     continue;
                 //Debug.Log("Move");
-                AutoMoveToHex(faction.Units[i]);
+                AutoMoveToHex(unit);
 
-                yield return new WaitForSeconds(0.1f);
+                yield return new WaitUntil(() => unit == null || !unit.IsMoving);
+
+                if (unit != null && unit.Visible)
+                    yield return new WaitForSeconds(0.1f);
             }
         }
+
+        if (GameManager.instance.CurAiUnit != null)
+        {
+            GameManager.instance.ClearToggleBorder(GameManager.instance.CurAiUnit);
+            GameManager.instance.CurAiUnit = null;
+        }
+
         GameManager.instance.GameTurn++;
         //New Turn Dialog and Focus on Player's unit
         Cursor.lockState = CursorLockMode.None;

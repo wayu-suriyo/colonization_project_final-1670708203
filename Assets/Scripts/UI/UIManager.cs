@@ -243,10 +243,29 @@ public class UIManager : MonoBehaviour
 
     private void HideUnitWorkInTown(Hex hex)
     {
+        if (hex == null)
+            return;
+
         foreach (Unit unit in hex.UnitsInHex)
         {
+            if (unit == null)
+                continue;
+
             if (unit.UnitStatus == UnitStatus.WorkInField || unit.UnitStatus == UnitStatus.WorkInTown)
                 unit.gameObject.SetActive(false);
+            else if (unit.UnitType == UnitType.Land && unit.UnitStatus == UnitStatus.None)
+                unit.gameObject.SetActive(true);
+        }
+
+        if (GameManager.instance != null && GameManager.instance.CurUnit != null)
+        {
+            Unit cur = GameManager.instance.CurUnit;
+            if (cur.UnitStatus == UnitStatus.WorkInField || cur.UnitStatus == UnitStatus.WorkInTown)
+            {
+                GameManager.instance.ClearToggleBorder(cur);
+                GameManager.instance.CurUnit = null;
+                GameManager.instance.SelectNextPlayerUnitPublic();
+            }
         }
     }
 
@@ -295,7 +314,8 @@ public class UIManager : MonoBehaviour
         {
             DestroyOldUnitDrag();
             RemoveAllYieldIcons();
-            HideUnitWorkInTown(GameManager.instance.CurTown.CurHex);
+            if (GameManager.instance != null && GameManager.instance.CurTown != null)
+                HideUnitWorkInTown(GameManager.instance.CurTown.CurHex);
             DestroyAllShipIcons();
             DisableAllCargoSlots(cargoSlots);
             DeleteAllCargoDragsInSlots(cargoSlots);
@@ -583,9 +603,21 @@ public class UIManager : MonoBehaviour
 
     public void ToggleStockDragRaycast(bool flag)
     {
-        foreach (StockSlot slot in stockSlots)
+        if (stockSlots != null)
         {
-            slot.ToggleRayCastStockDrag(flag);
+            foreach (StockSlot slot in stockSlots)
+            {
+                if (slot != null)
+                    slot.ToggleRayCastStockDrag(flag);
+            }
+        }
+        if (stockSlotsEurope != null)
+        {
+            foreach (StockSlot slot in stockSlotsEurope)
+            {
+                if (slot != null)
+                    slot.ToggleRayCastStockDrag(flag);
+            }
         }
     }
 
@@ -627,6 +659,9 @@ public class UIManager : MonoBehaviour
 
         if (flag == false)
         {
+            ToggleOrderPanel(false);
+            TogglePurchasePanel(false);
+            ToggleTrainPanel(false);
             DestroyAllShipsEuropeIcons();
             DisableAllCargoSlots(cargoSlotsEurope);
             europePanel.SetActive(false);
@@ -638,6 +673,7 @@ public class UIManager : MonoBehaviour
                 ToggleTownPanel(false);
             europePanel.SetActive(true);
             inEurope = true;
+            Canvas.ForceUpdateCanvases();
 
             SetupShipsToEurope(EuropeManager.instance.ShipsToEurope);
             SetupShipsFromEurope(EuropeManager.instance.ShipsFromEurope);

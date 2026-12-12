@@ -134,8 +134,9 @@ public class Unit : MonoBehaviour, IPointerClickHandler
                  (uiMgr.TownPanel != null && uiMgr.TownPanel.activeInHierarchy) ||
                  (uiMgr.OrderPanel != null && uiMgr.OrderPanel.activeInHierarchy));
 
-            if (!modalOpen && this == gameMgr.CurUnit && curHex != null && curHex.HasTown &&
-                curHex.Town != null && curHex.Town.Faction == gameMgr.PlayerFaction)
+            if (!modalOpen && gameMgr != null && gameMgr.PlayerTurn && this == gameMgr.CurUnit &&
+                curHex != null && curHex.HasTown && curHex.Town != null &&
+                curHex.Town.Faction == gameMgr.PlayerFaction)
             {
                 gameMgr.SetupCurrentTown(curHex.Town);
             }
@@ -144,6 +145,9 @@ public class Unit : MonoBehaviour, IPointerClickHandler
 
     public void OnPointerClick(PointerEventData eventData)
     {
+        if (gameMgr == null || !gameMgr.PlayerTurn)
+            return;
+
         //Debug.Log("Mouse Click");
         if (eventData.button == PointerEventData.InputButton.Left)
         {
@@ -155,6 +159,9 @@ public class Unit : MonoBehaviour, IPointerClickHandler
 
         if (eventData.button == PointerEventData.InputButton.Right)
         {
+            if (gameMgr.CurUnit == null || gameMgr.CurUnit.CurHex == null || curHex == null)
+                return;
+
             if (gameMgr.CheckIfHexIsAdjacent(gameMgr.CurUnit.CurHex, curHex))
             {
                 if (faction == gameMgr.PlayerFaction)//same side unit
@@ -177,8 +184,13 @@ public class Unit : MonoBehaviour, IPointerClickHandler
 
     public void SetupPosition(Hex hex)
     {
+        if (hex == null)
+            return;
+
         curHex = hex;
         curPos = hex.Pos;
+        if (!curHex.UnitsInHex.Contains(this))
+            curHex.UnitsInHex.Add(this);
     }
 
     public void ToggleBorder(bool flag, Color32 color)
@@ -210,6 +222,9 @@ public class Unit : MonoBehaviour, IPointerClickHandler
         //Debug.Log($"MoveCost-{target.MoveCost}");
         //Debug.Log($"UnitMovementP-{movePoint}");
 
+        if (isMoving || target == null)
+            return;
+
         if (target.MoveCost > movePoint)
             return;
 
@@ -226,20 +241,28 @@ public class Unit : MonoBehaviour, IPointerClickHandler
     public virtual void StayOnHex(Hex targetHex)
     {
         //Old Hex
-        curHex.UnitsInHex.Remove(this);
+        if (curHex != null)
+            curHex.UnitsInHex.Remove(this);
 
         isMoving = false;
         curHex = targetHex;
-        targetHex = null;
+        this.targetHex = null;
         transform.position = curHex.transform.position; //confirm position to match this hex
 
         //New Hex
-        curHex.UnitsInHex.Add(this);
+        if (!curHex.UnitsInHex.Contains(this))
+            curHex.UnitsInHex.Add(this);
 
         if (faction == gameMgr.PlayerFaction)
         {
             gameMgr.ClearDarkFogAroundUnit(this);
             ToggleBorder(true, Color.green);
+        }
+        else
+        {
+            bool hexVisible = curHex != null && curHex.Visible;
+            visible = hexVisible;
+            ShowHideSprite(hexVisible);
         }
         gameMgr.HideOtherLandUnits(this);
     }

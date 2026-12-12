@@ -50,6 +50,8 @@ public class CargoSlot : MonoBehaviour, IDropHandler
     public void OnDrop(PointerEventData eventData)
     {
         //Debug.Log($"Drop on Slot:{holdId}");
+        if (ship == null || eventData.pointerDrag == null)
+            return;
 
         if (ship.CargoList.Count > holdId)//there's something in this hold
         {
@@ -59,7 +61,7 @@ public class CargoSlot : MonoBehaviour, IDropHandler
         GameObject obj = eventData.pointerDrag;
         StockDrag stockDrag = obj.GetComponent<StockDrag>();
 
-        if (stockDrag == null)
+        if (stockDrag == null || stockDrag.Cargo == null || stockDrag.Cargo.Quantity <= 0)
             return;
 
         if (uiMgr.InEurope)

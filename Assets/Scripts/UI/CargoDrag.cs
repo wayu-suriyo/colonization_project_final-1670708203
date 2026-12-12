@@ -31,6 +31,8 @@ public class CargoDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
     [SerializeField]
     private UIManager uiMgr;
 
+    private bool isRemoved;
+
     void Awake()
     {
         uiMgr = UIManager.instance;
@@ -65,6 +67,12 @@ public class CargoDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
 
     public void OnEndDrag(PointerEventData eventData)
     {
+        if (uiMgr != null)
+            uiMgr.ToggleStockDragRaycast(true);
+
+        if (isRemoved)
+            return;
+
         //Debug.Log("End Drag");
         if (iconParent != null)
         {
@@ -75,10 +83,10 @@ public class CargoDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
         if (cargoText != null) cargoText.raycastTarget = true;
 
         //return
-        ship.CargoList[cargoListId].Quantity += cargo.Quantity;
+        if (ship != null && cargoListId >= 0 && cargoListId < ship.CargoList.Count)
+            ship.CargoList[cargoListId].Quantity += cargo.Quantity;
 
         //Debug.Log("CargoDrag - End Drag - Return");
-        uiMgr.ToggleStockDragRaycast(true);
     }
 
     // Update is called once per frame
@@ -111,6 +119,7 @@ public class CargoDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
 
     public void RemoveCargoListFromShip()
     {
+        isRemoved = true;
         ship.CargoList.RemoveAt(cargoListId);
     }
 }

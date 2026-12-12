@@ -3,7 +3,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using TMPro;
 
-public class ShipInPort : MonoBehaviour, IPointerClickHandler
+public class ShipInPort : MonoBehaviour, IPointerClickHandler, IDropHandler
 {
     [SerializeField]
     private Image unitImage;
@@ -47,6 +47,19 @@ public class ShipInPort : MonoBehaviour, IPointerClickHandler
             uiMgr.SetupSelectedShipsCargoSlotEurope(navalUnit);
         else
             uiMgr.SetupSelectedShipsCargoSlot(navalUnit);
+    }
+
+    public void OnDrop(PointerEventData eventData)
+    {
+        if (uiMgr == null || !uiMgr.InEurope || shipDrag == null || eventData.pointerDrag == null)
+            return;
+
+        UnitDrag unitDrag = eventData.pointerDrag.GetComponent<UnitDrag>();
+        if (unitDrag == null || unitDrag.LandUnit == null)
+            return;
+
+        unitDrag.LandUnit.UnitStatus = UnitStatus.ToBoard;
+        unitDrag.CheckStatusIcon();
     }
 
     public void UnitInit(NavalUnit navalUnit, bool genShipDrag)

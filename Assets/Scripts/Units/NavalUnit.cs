@@ -56,18 +56,14 @@ public class NavalUnit : Unit
 
     public override void PrepareMoveToHex(Hex targetHex) //Begin to move by RC or AI auto movement
     {
-        base.PrepareMoveToHex(targetHex);
+        if (targetHex == null)
+            return;
 
-        if (targetHex.HexType != HexType.Ocean)
-        {
-            if (targetHex.HasTown)
-            {
-                if (targetHex.Town.Faction != gameMgr.PlayerFaction)
-                    StayOnHex(curHex);
-            }
-            else //No Town
-                StayOnHex(curHex);
-        }
+        bool isFriendlyTown = targetHex.HasTown && targetHex.Town != null && targetHex.Town.Faction == faction;
+        if (targetHex.HexType != HexType.Ocean && !isFriendlyTown)
+            return;
+
+        base.PrepareMoveToHex(targetHex);
     }
 
     public override void StayOnHex(Hex hex)

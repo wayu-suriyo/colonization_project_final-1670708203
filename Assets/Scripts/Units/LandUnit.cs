@@ -77,6 +77,14 @@ public class LandUnit : Unit
     {
         base.Update();
 
+        if (Keyboard.current == null || gameMgr == null || !gameMgr.PlayerTurn)
+            return;
+
+        bool modalOpen = uiMgr != null &&
+            (uiMgr.InEurope || (uiMgr.TownPanel != null && uiMgr.TownPanel.activeInHierarchy));
+        if (modalOpen)
+            return;
+
         if (Keyboard.current.bKey.wasPressedThisFrame)
         {
             if (this == gameMgr.CurUnit)
@@ -196,27 +204,39 @@ public class LandUnit : Unit
     public override void PrepareMoveToHex(Hex targetHex) //Begin to move by RC or AI auto movement
     {
         //Debug.Log($"{unitName}:walks");
+        if (targetHex == null || isMoving)
+            return;
+
+        if (unitStatus == UnitStatus.Clearing || unitStatus == UnitStatus.Building ||
+            unitStatus == UnitStatus.WorkInField || unitStatus == UnitStatus.WorkInTown)
+        {
+            return;
+        }
 
         if (targetHex.HexType != HexType.Ocean)
         {
             base.PrepareMoveToHex(targetHex);
 
-            if (unitStatus == UnitStatus.OnBoard)
+            if (isMoving && unitStatus == UnitStatus.OnBoard)
                 MakeLandFall();
         }
-        else if (gameMgr.CheckIfHexHasOurShipToBoard(targetHex))
+        else if (gameMgr.CheckIfHexHasOurShipToBoard(targetHex, faction) != null)
         {
             base.PrepareMoveToHex(targetHex);
-        }
-        else
-        {
-            StayOnHex(curHex);
         }
     }
 
     public void BoardingShip(NavalUnit ship)
     {
-        ship.Passengers.Add(this);
+        if (ship == null)
+            return;
+
+        if (transportShip != null && transportShip != ship)
+            transportShip.Passengers.Remove(this);
+
+        if (!ship.Passengers.Contains(this))
+            ship.Passengers.Add(this);
+
         transportShip = ship;
         gameObject.transform.parent = ship.PassengerParent.transform;
         unitStatus = UnitStatus.OnBoard;
@@ -238,7 +258,7 @@ public class LandUnit : Unit
             return; //after this will be boarding ship process
 
         //Check again if this ship can be boarded
-        NavalUnit ship = gameMgr.CheckIfHexHasOurShipToBoard(hex);
+        NavalUnit ship = gameMgr.CheckIfHexHasOurShipToBoard(hex, faction);
 
         if (ship != null)
             BoardingShip(ship);

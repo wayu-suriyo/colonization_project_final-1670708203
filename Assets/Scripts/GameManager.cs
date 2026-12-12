@@ -181,7 +181,7 @@ public class GameManager : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        if (Keyboard.current == null)
+        if (Keyboard.current == null || !playerTurn)
             return;
 
         if (Keyboard.current.escapeKey.wasPressedThisFrame && UIManager.instance != null)
@@ -434,6 +434,21 @@ public class GameManager : MonoBehaviour
             //Debug.Log($"{unit.UnitName} discovers:");
             ClearDarkFogAroundUnit(unit);
         }
+
+        if (faction.Towns != null)
+        {
+            foreach (Town town in faction.Towns)
+            {
+                if (town == null || town.CurHex == null)
+                    continue;
+
+                town.CurHex.DiscoverHex();
+                foreach (Hex adjHex in HexCalculator.GetHexAround(allHexes, town.CurHex))
+                {
+                    adjHex.DiscoverHex();
+                }
+            }
+        }
     }
 
     private void GenerateBiome(int x, int y, Hex hex, Vector3 hexPos, int defaultTerrain, List<int> otherTerrain)
@@ -542,13 +557,27 @@ public class GameManager : MonoBehaviour
 
     private void SelectNextPlayerUnit()
     {
-        int i = FindIndexOfCurUnit();
-        i++;
+        if (!playerTurn || playerFaction == null || playerFaction.Units == null || playerFaction.Units.Count == 0)
+            return;
 
-        if (i >= playerFaction.Units.Count)
-            i = 0;
+        int startIndex = FindIndexOfCurUnit();
+        int count = playerFaction.Units.Count;
 
-        SelectPlayerUnit(playerFaction.Units[i]);
+        for (int offset = 1; offset <= count; offset++)
+        {
+            int idx = (startIndex + offset) % count;
+            Unit candidate = playerFaction.Units[idx];
+            if (candidate == null)
+                continue;
+
+            if (candidate.UnitStatus == UnitStatus.WorkInField ||
+                candidate.UnitStatus == UnitStatus.WorkInTown ||
+                candidate.UnitStatus == UnitStatus.Hidden)
+                continue;
+
+            SelectPlayerUnit(candidate);
+            return;
+        }
     }
 
     public void GenerateTown(Faction faction, Hex curHex)
@@ -564,13 +593,16 @@ public class GameManager : MonoBehaviour
         curHex.HasTown = true;
         curHex.Town = town;
 
-        curTown = town;
-
-        if (faction == playerFaction && !firstColonyFounded)
+        if (faction == playerFaction)
         {
-            firstColonyFounded = true;
-            if (DialogManager.instance != null)
-                DialogManager.instance.ToggleFirstColonyEvent(true);
+            curTown = town;
+
+            if (!firstColonyFounded)
+            {
+                firstColonyFounded = true;
+                if (DialogManager.instance != null)
+                    DialogManager.instance.ToggleFirstColonyEvent(true);
+            }
         }
     }
 
@@ -588,7 +620,7 @@ public class GameManager : MonoBehaviour
                 int y = Random.Range(0, HEIGHT);
                 Hex hex = allHexes[x, y];
 
-                if (HexCalculator.CheckIfHexAroundHasTown(allHexes, hex))
+                if (hex.HasTown || HexCalculator.CheckIfHexAroundHasTown(allHexes, hex))
                     continue;
 
                 if (hex.HexType == HexType.Mountains || hex.HexType == HexType.Ocean)
@@ -665,10 +697,14 @@ public class GameManager : MonoBehaviour
         if (curUnit != null)
             ClearToggleBorder(curUnit);
 
+        if (curAiUnit != null)
+            ClearToggleBorder(curAiUnit);
+
         curAiUnit = unit;
         //UpdateCanGoHex();
 
-        FocusPlayerUnit(curAiUnit);
+        if (curAiUnit != null && curAiUnit.Visible)
+            FocusPlayerUnit(curAiUnit);
         //Debug.Log($"{curAiUnit.Faction}:{curAiUnit.UnitName}");
     }
 
@@ -701,11 +737,14 @@ public class GameManager : MonoBehaviour
         AIManager.instance.StartAITurn();
     }
 
-    public NavalUnit CheckIfHexHasOurShipToBoard(Hex hex)
+    public NavalUnit CheckIfHexHasOurShipToBoard(Hex hex, Faction faction)
     {
+        if (hex == null || faction == null)
+            return null;
+
         foreach (Unit unit in hex.UnitsInHex)
         {
-            if (unit.UnitType == UnitType.Naval && unit.Faction == playerFaction)
+            if (unit.UnitType == UnitType.Naval && unit.Faction == faction)
             {
                 NavalUnit ship = (NavalUnit)unit;
                 if (ship.Passengers.Count < ship.CargoHoldNum)
@@ -1306,23 +1345,35 @@ public class GameManager : MonoBehaviour
 
     public void SelectNextPlayerUnitPublic()
     {
+        if (!playerTurn)
+            return;
+
         SelectNextPlayerUnit();
     }
 
     public void TriggerClearForest()
     {
+        if (!playerTurn)
+            return;
+
         if (curUnit is LandUnit lu)
             lu.ClearingLand();
     }
 
     public void TriggerBuildSettlement()
     {
+        if (!playerTurn)
+            return;
+
         if (curUnit is LandUnit lu)
             lu.BuildSettlement();
     }
 
     public void OpenCurrentHexTown()
     {
+        if (!playerTurn)
+            return;
+
         if (UIManager.instance != null &&
             (UIManager.instance.InEurope ||
              (UIManager.instance.TownPanel != null && UIManager.instance.TownPanel.activeInHierarchy)))

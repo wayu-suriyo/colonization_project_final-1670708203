@@ -54,10 +54,13 @@ public class CameraController : MonoBehaviour
         zoomValue = zoomAction.ReadValue<Vector2>();
         zoomModifier = zoomValue.y * 0.05f;
 
-        if (Keyboard.current.zKey.isPressed)
-            zoomModifier = -0.005f;
-        if (Keyboard.current.xKey.isPressed)
-            zoomModifier = 0.005f;
+        if (Keyboard.current != null)
+        {
+            if (Keyboard.current.zKey.isPressed)
+                zoomModifier += -0.5f * Time.deltaTime;
+            if (Keyboard.current.xKey.isPressed)
+                zoomModifier += 0.5f * Time.deltaTime;
+        }
 
         cam.orthographicSize += zoomModifier * zoomSpeed;
         cam.orthographicSize = Mathf.Clamp(cam.orthographicSize, 4, 10);

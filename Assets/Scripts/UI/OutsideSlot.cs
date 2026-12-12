@@ -21,13 +21,16 @@ public class OutsideSlot : MonoBehaviour, IDropHandler
 
     public void OnDrop(PointerEventData eventData)
     {
+        if (eventData == null)
+            return;
+
         GameObject unitObj = eventData.pointerDrag;
         if (unitObj == null)
             return;
 
         UnitDrag unitDrag = unitObj.GetComponent<UnitDrag>();
 
-        if (unitDrag == null)
+        if (unitDrag == null || unitDrag.LandUnit == null)
             return;
 
         unitDrag.IconParent = transform;
