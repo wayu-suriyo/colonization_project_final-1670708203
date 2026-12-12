@@ -126,12 +126,18 @@ public class Unit : MonoBehaviour, IPointerClickHandler
             MoveToHex();
         }
 
-        if (Keyboard.current.enterKey.wasPressedThisFrame)
+        if (Keyboard.current != null &&
+            (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.numpadEnterKey.wasPressedThisFrame))
         {
-            if (this == gameMgr.CurUnit && curHex.HasTown)
+            bool modalOpen = uiMgr != null &&
+                (uiMgr.InEurope ||
+                 (uiMgr.TownPanel != null && uiMgr.TownPanel.activeInHierarchy) ||
+                 (uiMgr.OrderPanel != null && uiMgr.OrderPanel.activeInHierarchy));
+
+            if (!modalOpen && this == gameMgr.CurUnit && curHex != null && curHex.HasTown &&
+                curHex.Town != null && curHex.Town.Faction == gameMgr.PlayerFaction)
             {
-                if (curHex.Town != null)
-                    gameMgr.SetupCurrentTown(curHex.Town);
+                gameMgr.SetupCurrentTown(curHex.Town);
             }
         }
     }

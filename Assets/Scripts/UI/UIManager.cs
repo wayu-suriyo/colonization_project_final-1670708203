@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 public class UIManager : MonoBehaviour
@@ -287,6 +288,9 @@ public class UIManager : MonoBehaviour
 
     public void ToggleTownPanel(bool show)
     {
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(null);
+
         if (show == false)
         {
             DestroyOldUnitDrag();
@@ -301,6 +305,14 @@ public class UIManager : MonoBehaviour
 
     public void SetupCurrentTown(Hex curHex, Hex[] aroundHexes)
     {
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(null);
+
+        DestroyOldUnitDrag();
+        RemoveAllYieldIcons();
+        DestroyAllShipIcons();
+        DeleteAllCargoDragsInSlots(cargoSlots);
+
         //Terrain
         SetupHexSlots(curHex, aroundHexes);
 
@@ -610,6 +622,9 @@ public class UIManager : MonoBehaviour
 
     public void ToggleEuropePanel(bool flag)
     {
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(null);
+
         if (flag == false)
         {
             DestroyAllShipsEuropeIcons();
@@ -619,7 +634,8 @@ public class UIManager : MonoBehaviour
         }
         else
         {
-            townPanel.SetActive(false);
+            if (townPanel != null && townPanel.activeInHierarchy)
+                ToggleTownPanel(false);
             europePanel.SetActive(true);
             inEurope = true;
 
@@ -753,6 +769,8 @@ public class UIManager : MonoBehaviour
 
     public void TogglePurchasePanel(bool flag)
     {
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(null);
         purchaseShipPanel.SetActive(flag);
     }
 
@@ -782,6 +800,8 @@ public class UIManager : MonoBehaviour
 
     public void ToggleOrderPanel(bool flag)
     {
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(null);
         blockImage.SetActive(flag);
         orderPanel.SetActive(flag);
     }
@@ -871,6 +891,8 @@ public class UIManager : MonoBehaviour
 
     public void ToggleTrainPanel(bool flag)
     {
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(null);
         trainUnitPanel.SetActive(flag);
     }
 

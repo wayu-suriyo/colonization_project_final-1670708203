@@ -48,7 +48,8 @@ public class CargoDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
         iconParent = transform.parent;
         transform.SetParent(transform.root);
         transform.SetAsLastSibling();
-        image.raycastTarget = false;
+        if (image != null) image.raycastTarget = false;
+        if (cargoText != null) cargoText.raycastTarget = false;
 
         CargoDragDeductQuantity();
         //Debug.Log("CargoDrag - Begin Drag");
@@ -58,15 +59,20 @@ public class CargoDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
     public void OnDrag(PointerEventData eventData)
     {
         //Debug.Log("On Drag");
-        transform.position = Mouse.current.position.value;
+        if (Mouse.current != null)
+            transform.position = Mouse.current.position.value;
     }
 
     public void OnEndDrag(PointerEventData eventData)
     {
         //Debug.Log("End Drag");
-        transform.SetParent(iconParent);
-        image.raycastTarget = true;
-        transform.position = iconParent.transform.position;
+        if (iconParent != null)
+        {
+            transform.SetParent(iconParent);
+            transform.position = iconParent.transform.position;
+        }
+        if (image != null) image.raycastTarget = true;
+        if (cargoText != null) cargoText.raycastTarget = true;
 
         //return
         ship.CargoList[cargoListId].Quantity += cargo.Quantity;

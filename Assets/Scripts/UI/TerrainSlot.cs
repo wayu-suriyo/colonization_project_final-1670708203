@@ -54,6 +54,13 @@ public class TerrainSlot : MonoBehaviour, IDropHandler
     {
         gameMgr = GameManager.instance;
         uiMgr = UIManager.instance;
+
+        if (yieldParent != null && yieldParent.TryGetComponent<Image>(out Image yImg))
+            yImg.raycastTarget = false;
+        if (laborParent != null && laborParent.TryGetComponent<Image>(out Image lImg))
+            lImg.raycastTarget = false;
+        if (yieldText != null)
+            yieldText.raycastTarget = false;
     }
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -70,10 +77,12 @@ public class TerrainSlot : MonoBehaviour, IDropHandler
 
     public void OnDrop(PointerEventData eventData)
     {
-        if (centerHex || hex.Labor != null)
+        if (centerHex || hex == null || hex.Labor != null)
             return;
 
         GameObject unitObj = eventData.pointerDrag;
+        if (unitObj == null)
+            return;
         UnitDrag unitDrag = unitObj.GetComponent<UnitDrag>();
 
         if (unitDrag == null)
@@ -83,8 +92,18 @@ public class TerrainSlot : MonoBehaviour, IDropHandler
         unitDrag.QuitOldBuildingSlot();
         unitDrag.WorkAtNewTerrainSlot(this); //this slot is remembered in this labor
 
-        unitDrag.IconParent = laborParent;
-        unitObj.transform.position = laborParent.position;
+        if (laborParent != null)
+        {
+            unitDrag.IconParent = laborParent;
+            unitObj.transform.position = laborParent.position;
+        }
+        if (unitObj.TryGetComponent<LayoutElement>(out LayoutElement le))
+        {
+            le.preferredWidth = -1f;
+            le.preferredHeight = -1f;
+        }
+        if (unitObj.TryGetComponent<RectTransform>(out RectTransform urt))
+            urt.sizeDelta = new Vector2(68f, 68f);
 
         unitDrag.LandUnit.UnitStatus = UnitStatus.WorkInField;
         hex.Labor = unitDrag.LandUnit;
@@ -145,8 +164,17 @@ public class TerrainSlot : MonoBehaviour, IDropHandler
 
     public void GenerateYieldIcons(int id)
     {
-        yieldText.text = actualYield[id].ToString();
-        yieldText.gameObject.SetActive(true);
+        foreach (GameObject obj in yieldIconList)
+        {
+            if (obj != null) Destroy(obj);
+        }
+        yieldIconList.Clear();
+
+        if (yieldText != null)
+        {
+            yieldText.text = actualYield[id].ToString();
+            yieldText.gameObject.SetActive(true);
+        }
 
         for (int i = 0; i < actualYield[id]; i++)
         {
@@ -183,12 +211,13 @@ public class TerrainSlot : MonoBehaviour, IDropHandler
     {
         foreach (GameObject obj in yieldIconList)
         {
-            Destroy(obj);
+            if (obj != null) Destroy(obj);
         }
         yieldIconList.Clear();
-        yieldText.gameObject.SetActive(false);
+        if (yieldText != null)
+            yieldText.gameObject.SetActive(false);
 
-        if (hex != null && hex.YieldID == 0)
+        if (hex != null && hex.YieldID == 0 && uiMgr != null)
             uiMgr.UpdateTotalFoodIcons();
     }
 

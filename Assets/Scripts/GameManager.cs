@@ -184,6 +184,36 @@ public class GameManager : MonoBehaviour
         if (Keyboard.current == null)
             return;
 
+        if (Keyboard.current.escapeKey.wasPressedThisFrame && UIManager.instance != null)
+        {
+            UIManager ui = UIManager.instance;
+            if (ui.OrderPanel != null && ui.OrderPanel.activeInHierarchy)
+            {
+                ui.ToggleOrderPanel(false);
+                return;
+            }
+            if (ui.PurchaseShipPanel != null && ui.PurchaseShipPanel.activeInHierarchy)
+            {
+                ui.TogglePurchasePanel(false);
+                return;
+            }
+            if (ui.TrainUnitPanel != null && ui.TrainUnitPanel.activeInHierarchy)
+            {
+                ui.ToggleTrainPanel(false);
+                return;
+            }
+            if (ui.InEurope)
+            {
+                ui.ToggleEuropePanel(false);
+                return;
+            }
+            if (ui.TownPanel != null && ui.TownPanel.activeInHierarchy)
+            {
+                ui.ToggleTownPanel(false);
+                return;
+            }
+        }
+
         if (Keyboard.current.eKey.wasPressedThisFrame)
             EuropePanel();
 
@@ -1293,6 +1323,13 @@ public class GameManager : MonoBehaviour
 
     public void OpenCurrentHexTown()
     {
+        if (UIManager.instance != null &&
+            (UIManager.instance.InEurope ||
+             (UIManager.instance.TownPanel != null && UIManager.instance.TownPanel.activeInHierarchy)))
+        {
+            return;
+        }
+
         if (curUnit != null && curUnit.CurHex != null && curUnit.CurHex.HasTown &&
             curUnit.CurHex.Town != null && curUnit.CurHex.Town.Faction == playerFaction)
         {

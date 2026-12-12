@@ -47,6 +47,9 @@ public class UnitDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
 
     public void OnPointerClick(PointerEventData eventData)
     {
+        if (landUnit == null || uiMgr == null)
+            return;
+
         if (landUnit.UnitStatus == UnitStatus.None || landUnit.UnitStatus == UnitStatus.ToBoard
     || landUnit.UnitStatus == UnitStatus.Hidden)
         {
@@ -61,36 +64,51 @@ public class UnitDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
 
     public void UnitInit(LandUnit landUnit)
     {
+        if (uiMgr == null)
+            uiMgr = UIManager.instance;
         unitImage.sprite = landUnit.UnitSprite.sprite;
         this.landUnit = landUnit;
     }
 
     public void OnBeginDrag(PointerEventData eventData)
     {
-        if (uiMgr.InEurope)
+        if (uiMgr == null)
+            uiMgr = UIManager.instance;
+        if (uiMgr != null && uiMgr.InEurope)
             return;
 
         iconParent = transform.parent;
         transform.SetParent(transform.root);
         transform.SetAsLastSibling();
-        unitImage.raycastTarget = false;
+        if (unitImage != null)
+            unitImage.raycastTarget = false;
+        if (statusIcon != null)
+            statusIcon.raycastTarget = false;
     }
 
     public void OnDrag(PointerEventData eventData)
     {
-        if (uiMgr.InEurope)
+        if (uiMgr != null && uiMgr.InEurope)
             return;
 
-        transform.position = Mouse.current.position.value;
+        if (Mouse.current != null)
+            transform.position = Mouse.current.position.value;
     }
 
     public void OnEndDrag(PointerEventData eventData)
     {
-        if (uiMgr.InEurope)
+        if (uiMgr != null && uiMgr.InEurope)
             return;
 
-        transform.SetParent(iconParent);
-        unitImage.raycastTarget = true;
+        if (iconParent != null)
+        {
+            transform.SetParent(iconParent);
+            transform.localPosition = Vector3.zero;
+        }
+        if (unitImage != null)
+            unitImage.raycastTarget = true;
+        if (statusIcon != null)
+            statusIcon.raycastTarget = true;
     }
 
     public void QuitOldTerrainSlot()

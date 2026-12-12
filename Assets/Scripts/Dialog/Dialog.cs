@@ -59,10 +59,16 @@ public class Dialog : MonoBehaviour
 
     private DialogManager dialogMgr;
 
+    void Awake()
+    {
+        dialogMgr = DialogManager.instance;
+    }
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        dialogMgr = DialogManager.instance;
+        if (dialogMgr == null)
+            dialogMgr = DialogManager.instance;
     }
 
     // Update is called once per frame
@@ -114,7 +120,7 @@ public class Dialog : MonoBehaviour
         {
             btnOkay.gameObject.SetActive(true);
             btnOkay.onClick.RemoveAllListeners();
-            btnOkay.onClick.AddListener(() => dialogMgr.ToggleArmyDialog(false));
+            btnOkay.onClick.AddListener(() => (dialogMgr ?? DialogManager.instance).ToggleArmyDialog(false));
         }
     }
 
@@ -187,7 +193,7 @@ public class Dialog : MonoBehaviour
         {
             btnOkay.gameObject.SetActive(true);
             btnOkay.onClick.RemoveAllListeners();
-            btnOkay.onClick.AddListener(() => dialogMgr.AttackAfterDeclareWar());
+            btnOkay.onClick.AddListener(() => (dialogMgr ?? DialogManager.instance).AttackAfterDeclareWar());
         }
     }
 
@@ -252,7 +258,7 @@ public class Dialog : MonoBehaviour
         {
             btnOkay.gameObject.SetActive(true);
             btnOkay.onClick.RemoveAllListeners();
-            btnOkay.onClick.AddListener(() => dialogMgr.ToggleTradeDialog(false));
+            btnOkay.onClick.AddListener(() => (dialogMgr ?? DialogManager.instance).ToggleTradeDialog(false));
         }
     }
 
@@ -275,7 +281,7 @@ public class Dialog : MonoBehaviour
         {
             btnOkay.gameObject.SetActive(true);
             btnOkay.onClick.RemoveAllListeners();
-            btnOkay.onClick.AddListener(() => dialogMgr.ToggleReligiousDialog(false));
+            btnOkay.onClick.AddListener(() => (dialogMgr ?? DialogManager.instance).ToggleReligiousDialog(false));
         }
     }
 
@@ -319,7 +325,7 @@ public class Dialog : MonoBehaviour
         {
             btnOkay.gameObject.SetActive(true);
             btnOkay.onClick.RemoveAllListeners();
-            btnOkay.onClick.AddListener(() => dialogMgr.ToggleColonyDialog(false));
+            btnOkay.onClick.AddListener(() => (dialogMgr ?? DialogManager.instance).ToggleColonyDialog(false));
         }
     }
 }

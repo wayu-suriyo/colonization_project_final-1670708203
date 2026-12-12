@@ -52,20 +52,45 @@ public class MapHUDController : MonoBehaviour
     private Button btnEndTurn;
     public Button BtnEndTurn { get { return btnEndTurn; } set { btnEndTurn = value; } }
 
+    private void SetHudBarsVisible(bool visible)
+    {
+        if (hudRoot != null && hudRoot != gameObject)
+        {
+            if (hudRoot.activeSelf != visible)
+                hudRoot.SetActive(visible);
+            return;
+        }
+
+        for (int i = 0; i < transform.childCount; i++)
+        {
+            GameObject ch = transform.GetChild(i).gameObject;
+            if (ch.activeSelf != visible)
+                ch.SetActive(visible);
+        }
+    }
+
     private void Start()
     {
-        if (btnNextUnit != null)
-            btnNextUnit.onClick.AddListener(() => GameManager.instance?.SelectNextPlayerUnitPublic());
-        if (btnClearForest != null)
-            btnClearForest.onClick.AddListener(() => GameManager.instance?.TriggerClearForest());
-        if (btnBuildTown != null)
-            btnBuildTown.onClick.AddListener(() => GameManager.instance?.TriggerBuildSettlement());
-        if (btnOpenTown != null)
-            btnOpenTown.onClick.AddListener(() => GameManager.instance?.OpenCurrentHexTown());
-        if (btnEurope != null)
-            btnEurope.onClick.AddListener(() => GameManager.instance?.EuropePanel());
-        if (btnEndTurn != null)
-            btnEndTurn.onClick.AddListener(() => GameManager.instance?.Endturn());
+        SetupButtonNoNav(btnNextUnit, () => GameManager.instance?.SelectNextPlayerUnitPublic());
+        SetupButtonNoNav(btnClearForest, () => GameManager.instance?.TriggerClearForest());
+        SetupButtonNoNav(btnBuildTown, () => GameManager.instance?.TriggerBuildSettlement());
+        SetupButtonNoNav(btnOpenTown, () => GameManager.instance?.OpenCurrentHexTown());
+        SetupButtonNoNav(btnEurope, () => GameManager.instance?.EuropePanel());
+        SetupButtonNoNav(btnEndTurn, () => GameManager.instance?.Endturn());
+    }
+
+    private static void SetupButtonNoNav(Button btn, UnityEngine.Events.UnityAction action)
+    {
+        if (btn == null) return;
+        Navigation nav = btn.navigation;
+        nav.mode = Navigation.Mode.None;
+        btn.navigation = nav;
+        btn.onClick.AddListener(() =>
+        {
+            if (UnityEngine.EventSystems.EventSystem.current != null)
+                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+            action?.Invoke();
+        });
     }
 
     private void Update()
@@ -78,8 +103,7 @@ public class MapHUDController : MonoBehaviour
         bool modalOpen = ui != null &&
             ((ui.TownPanel != null && ui.TownPanel.activeInHierarchy) || ui.InEurope);
 
-        if (hudRoot != null && hudRoot.activeSelf == modalOpen)
-            hudRoot.SetActive(!modalOpen);
+        SetHudBarsVisible(!modalOpen);
 
         if (modalOpen)
             return;
